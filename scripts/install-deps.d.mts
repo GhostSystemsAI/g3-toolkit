@@ -15,3 +15,14 @@ export function buildOverlayStore(
   overlayRoot: string,
 ): string;
 export function overlayRoot(env?: Record<string, string | undefined>): string;
+export type PnpmLauncher = { cmd: string; prefix: string[]; source: string };
+export function pnpmCandidates(
+  env?: Record<string, string | undefined>,
+  home?: string,
+): PnpmLauncher[];
+export function resolvePnpm(
+  env?: Record<string, string | undefined>,
+  home?: string,
+  probe?: (file: string) => boolean,
+): PnpmLauncher;
+export function main(args: string[]): number;
