@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +9,7 @@ import {
   nodeModulesState,
   overlayRoot,
   planInstall,
+  resolvePnpm,
   storeIsWritable,
 } from "../../scripts/install-deps.mjs";
 
@@ -237,5 +239,43 @@ describe("install-deps node_modules provisioning", () => {
     expect(pkg.scripts.gates?.split(" && ")[0]).toBe(
       "node scripts/install-deps.mjs --check",
     );
+  });
+});
+
+// Fence for RootCause install-deps-resolves-pnpm-by-bare-path-absent-from-
+// conducto-19be234e: conductord's PATH has no pnpm; the script must resolve
+// its own launcher or fail with a named error, never an uncaught ENOENT.
+describe("install-deps pnpm resolution", () => {
+  it("resolvePnpm prefers PNPM_BIN, then falls to the home bin dir", () => {
+    const probe = (f: string) => f === "/x/pnpm" || f === "/h/.local/bin/pnpm";
+    expect(
+      resolvePnpm({ PNPM_BIN: "/x/pnpm", PATH: "" }, "/h", probe).cmd,
+    ).toBe("/x/pnpm");
+    const hit = resolvePnpm({ PATH: "/usr/bin" }, "/h", probe);
+    expect(hit.cmd).toBe("/h/.local/bin/pnpm");
+  });
+
+  it("resolvePnpm error names every probed path", () => {
+    expect(() => resolvePnpm({ PATH: "/nope" }, "/h", () => false)).toThrow(
+      /\/nope\/pnpm \(PATH\)[\s\S]*\/h\/\.local\/bin\/pnpm/,
+    );
+  });
+
+  it("main under a PATH without pnpm exits 1 with a named error", () => {
+    const root = mkTmp();
+    fs.mkdirSync(path.join(root, "scripts"));
+    const script = path.join(root, "scripts", "install-deps.mjs");
+    fs.copyFileSync(
+      path.resolve(__dirname, "../../scripts/install-deps.mjs"),
+      script,
+    );
+    const r = spawnSync(process.execPath, [script], {
+      encoding: "utf8",
+      env: { PATH: "/nonexistent", HOME: root },
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("cannot find pnpm");
+    expect(r.stderr).toContain("/nonexistent/pnpm (PATH)");
+    expect(r.stderr).not.toContain("ENOENT");
   });
 });
