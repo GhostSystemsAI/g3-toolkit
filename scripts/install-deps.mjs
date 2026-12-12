@@ -150,7 +150,83 @@ export function overlayRoot(env = process.env) {
   return fs.mkdtempSync(path.join(os.tmpdir(), "g3t-pnpm-overlay-"));
 }
 
-function main(args) {
+/** Directories searched for a bare command name. */
+function pathDirs(env) {
+  return (env.PATH ?? "").split(path.delimiter).filter(Boolean);
+}
+
+function isExecutable(file) {
+  try {
+    fs.accessSync(file, fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Candidate pnpm launchers in priority order, independent of the caller's
+ * PATH (conductord's systemd PATH has no user-local bin dir). Each is
+ * { cmd, prefix, source }; prefix is prepended to the pnpm arguments.
+ */
+export function pnpmCandidates(env = process.env, home = os.homedir()) {
+  const out = [];
+  if (env.PNPM_BIN)
+    out.push({ cmd: env.PNPM_BIN, prefix: [], source: "PNPM_BIN" });
+  const exec = env.npm_execpath;
+  if (exec && /pnpm/i.test(path.basename(exec))) {
+    out.push(
+      /\.[cm]?js$/.test(exec)
+        ? { cmd: process.execPath, prefix: [exec], source: "npm_execpath" }
+        : { cmd: exec, prefix: [], source: "npm_execpath" },
+    );
+  }
+  if (env.PNPM_HOME)
+    out.push({
+      cmd: path.join(env.PNPM_HOME, "pnpm"),
+      prefix: [],
+      source: "PNPM_HOME",
+    });
+  for (const d of pathDirs(env))
+    out.push({ cmd: path.join(d, "pnpm"), prefix: [], source: "PATH" });
+  if (home) {
+    out.push({
+      cmd: path.join(home, ".local", "bin", "pnpm"),
+      prefix: [],
+      source: "$HOME/.local/bin",
+    });
+    out.push({
+      cmd: path.join(home, ".local", "share", "pnpm", "pnpm"),
+      prefix: [],
+      source: "$HOME/.local/share/pnpm",
+    });
+  }
+  for (const d of pathDirs(env)) {
+    out.push({
+      cmd: path.join(d, "corepack"),
+      prefix: ["pnpm"],
+      source: "corepack",
+    });
+  }
+  return out;
+}
+
+/** First usable launcher, or throws a named error listing every probed path. */
+export function resolvePnpm(
+  env = process.env,
+  home = os.homedir(),
+  probe = isExecutable,
+) {
+  const cands = pnpmCandidates(env, home);
+  const hit = cands.find((c) => probe(c.cmd));
+  if (hit) return hit;
+  throw new Error(
+    `install-deps: cannot find pnpm; probed:\n${cands.map((c) => `  ${c.cmd} (${c.source})`).join("\n")}\n` +
+      "set PNPM_BIN to a pnpm executable or put pnpm on PATH",
+  );
+}
+
+export function main(args) {
   const root = path.resolve(fileURLToPath(import.meta.url), "../..");
   const state = nodeModulesState(root);
   if (args[0] === "--check") {
@@ -172,9 +248,32 @@ function main(args) {
     console.log("install-deps: node_modules already installed");
     return 0;
   }
-  const storeDir = execFileSync("pnpm", ["store", "path"], {
-    encoding: "utf8",
-  }).trim();
+  let pnpm;
+  try {
+    pnpm = resolvePnpm();
+  } catch (err) {
+    console.error(err.message);
+    return 1;
+  }
+  // Shebang launchers (corepack, pnpm.cjs) need `node` on PATH.
+  const childEnv = {
+    ...process.env,
+    PATH: [path.dirname(process.execPath), process.env.PATH]
+      .filter(Boolean)
+      .join(path.delimiter),
+  };
+  let storeDir;
+  try {
+    storeDir = execFileSync(pnpm.cmd, [...pnpm.prefix, "store", "path"], {
+      encoding: "utf8",
+      env: childEnv,
+    }).trim();
+  } catch (err) {
+    console.error(
+      `install-deps: \`${pnpm.cmd} store path\` (${pnpm.source}) failed: ${err.message}`,
+    );
+    return 1;
+  }
   let installArgs = ["install", "--frozen-lockfile", ...args];
   const plan = planInstall({ state, writable: storeIsWritable(storeDir) });
   if (plan.unlinkSymlink) {
@@ -192,7 +291,17 @@ function main(args) {
     );
     installArgs = [...installArgs, "--offline", "--store-dir", root];
   }
-  const res = spawnSync("pnpm", installArgs, { stdio: "inherit", cwd: root });
+  const res = spawnSync(pnpm.cmd, [...pnpm.prefix, ...installArgs], {
+    stdio: "inherit",
+    cwd: root,
+    env: childEnv,
+  });
+  if (res.error) {
+    console.error(
+      `install-deps: failed to run ${pnpm.cmd} (${pnpm.source}): ${res.error.message}`,
+    );
+    return 1;
+  }
   if (res.status) return res.status;
   return nodeModulesState(root) === "installed" ? 0 : 1;
 }
