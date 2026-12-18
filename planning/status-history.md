@@ -1,4 +1,23 @@
-# g3-toolkit Status
+# Status snapshot history
+
+Retired from `/STATUS.md`, which was deleted 2026-08-20 by owner ruling. The
+file was 1,370 lines of which 97% were these superseded snapshots, and the
+repository already designated `planning/` for history. Two current-state
+artifacts had drifted six weeks apart; there is now one, `CLAUDE.md`'s
+CURRENT FOCUS block.
+
+> **Do not update this file.** It is an append-only record of what was
+> believed at each point, kept because the reasoning in a superseded snapshot
+> is sometimes the only surviving account of why something was done. Numbers
+> in it were hand-maintained and were already second-class to the gates:
+> per-member maturity and progress now come from `specl-validate score`, with
+> the trend recorded in each member's `history.ttl`.
+
+The most recent snapshot is first.
+
+---
+
+## PRIOR SNAPSHOT (2026-10-14 and later, fork line; retired from STATUS.md at the specl-upgrade merge)
 
 **As of:** 2026-10-14 (active: **MODEL EXPLORER SPIKE.** A ninth
 playground card ports a reviewed data-model explorer prototype at
@@ -1332,7 +1351,7 @@ Two active threads layered on the feature-stable library.
 **Structural-view rendering (ELK/Cytoscape).** Full design narrative and
 decisions in `roadmap/design/structural-rendering.md` (section "Layout
 stability, edge routing, and ports"). Landed and gate-green:
-- Camera/position stability (decision D15 in specs/09-design-decisions.md):
+- Camera/position stability (decision D15 in specs/g3t/spec.md#decisions):
   the same input graph holds pan/zoom and node positions; refit only on a
   genuinely different graph or an explicit user op.
 - Port-based body-edge attachment: synthetic boundary ports distribute
@@ -1550,7 +1569,7 @@ typecheck, and pnpm verify (build, export/treeshake/smoke/type
 checks, README-snippet compilation, typedoc validation, bundle
 budget with a written ledger in scripts/check-bundle-size.mjs;
 @g3-toolkit/react currently 278.7 of 280 KB). Spec gates:
-scripts/lint_specs.py, scripts/sync_spec_status.py (status vs
+scripts/check_specs.py, scripts/sync_spec_status.py (implementation vs
 citation drift; exits nonzero on drift), and
 scripts/check_roadmap_coverage.py (every open requirement singly
 owned; closed requirements must leave Owns headers and the

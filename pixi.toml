@@ -33,7 +33,7 @@ lint-fix   = { cmd = "pnpm run lint:fix", depends-on = ["install"], description 
 docs       = { cmd = "python scripts/build_docs.py -b html docs/source docs/build/html", description = "Build HTML documentation" }
 docs-clean = { cmd = "python -c \"import shutil; shutil.rmtree('docs/build', ignore_errors=True)\"", description = "Clean built docs" }
 docs-serve = { cmd = "python -m http.server 8000 -d docs/build/html", depends-on = ["docs"], description = "Build and serve docs locally" }
-lint-specs = { cmd = "python scripts/lint_specs.py specs/", description = "Lint specl markdown files" }
+check-specs = { cmd = "python scripts/check_specs.py", description = "Translate, validate and layer the specl specification family" }
 
 # Node and pnpm are pinned to bounded majors rather than open floors: an
 # unbounded ">=20" resolved to nodejs 26 on a fresh solve. 22 matches the Node
@@ -46,3 +46,8 @@ myst-parser = ">=3.0"
 furo = ">=2024.0"
 pyyaml = ">=6.0"
 pnpm = ">=9.0.0,<12"
+
+[pypi-dependencies]
+# specl is a CLI with no supported public API; scripts/check_specs.py
+# shells out to specl-translate and specl-validate rather than importing.
+specl = "==1.0.0"

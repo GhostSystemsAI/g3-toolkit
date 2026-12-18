@@ -8,7 +8,7 @@
     "preinstall": "npx only-allow pnpm",
     "install:deps": "node scripts/install-deps.mjs",
     "gates": "node scripts/install-deps.mjs --check && pnpm run typecheck && pnpm run lint && pnpm run verify && pnpm run test && pnpm run gates:spec",
-    "gates:spec": "python3 scripts/lint_specs.py specs/ && python3 scripts/sync_spec_status.py && python3 scripts/check_roadmap_coverage.py",
+    "gates:spec": "python3 scripts/check_specs.py && python3 scripts/sync_spec_status.py && python3 scripts/check_roadmap_coverage.py",
     "dev": "vite",
     "build": "pnpm run build:packages && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
