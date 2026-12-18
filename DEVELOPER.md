@@ -177,15 +177,15 @@ lint cannot tell you whether a selector matches anything.
 pnpm dev          # Opens at localhost:5173
 ```
 
-The landing page offers eleven cards, each with a dedicated shell (there
+The landing page offers twelve cards, each with a dedicated shell (there
 is no generic fallback app any more): four scenario shells (Provenance
 Auditor, MBSE Satellite Workbench, Supply Chain Digital Thread,
-Biomedical Knowledge Graph) and seven capability surfaces (Analytics
-Dashboard, Scale, Style Lab, Routing Lab, RDF 1.2 Hyperarcs, Legibility
+Biomedical Knowledge Graph) and eight capability surfaces (Analytics
+Dashboard, Scale, Style Lab, Model Explorer, Routing Lab, RDF 1.2 Hyperarcs, Legibility
 Lab, Ontology Workbench). Two of the surfaces are
 environment-gated in `src/demo/DemoLanding.tsx`: Style Lab is dev-only and Scale
 is production-only, both overridable with `?e2e=1`, so each mode shows
-ten and not the same ten.
+eleven and not the same eleven.
 
 Every shell is a lazy chunk, so the landing paints from a small bundle
 and a shell loads on selection. A failed chunk fetch is caught by a

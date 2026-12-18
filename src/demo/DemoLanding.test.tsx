@@ -55,7 +55,7 @@ describe("DemoLanding", () => {
     // Membership is the router match above; here, the gated ids the
     // visibility assertions below depend on must still be surfaces.
     expect(CAPABILITY_SURFACES.map((s) => s.id)).toEqual(
-      expect.arrayContaining(["analytics-dashboard", "scale", "style-lab"]),
+      expect.arrayContaining(["analytics-dashboard", "model-explorer", "scale", "style-lab"]),
     );
     const { container } = render(<DemoLanding onSelect={() => {}} />);
     // LR-1: the section header was removed; the cards themselves
