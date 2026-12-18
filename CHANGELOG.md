@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### 2026-12-18 (merged main proven gate-green after four merges at `de7979b`)
+
+`pnpm run gates` was red on the merged tree in three places, none of
+them in the six files that conflicted in the last merge (those were
+checked for markers and dropped content; every resolution keeps both
+sides). Record: planning/merge-gate-2026-12-18.md.
+
+- lint: `src/demo/DemoLanding.test.tsx` carried a hand-resolved line
+  from merge `82c2aef` that Prettier rejects. Reformatted.
+- verify: merge `5a6e499` (2026-10-30) dropped the closing fence of the
+  `buildExport` example in `docs/wiring-guide.md`, so the snippet gate
+  compiled the following prose section as TypeScript. Fence restored;
+  `check-readme-snippets` passes 85 snippets.
+- test: every test passed, but the run failed on an unhandled
+  `EnvironmentTeardownError` from `ExplorerShell.test.tsx`. The shell's
+  mount effect calls `computeMapLayout`, whose `layoutStructural` lazy
+  imports the layout engine; the tests are synchronous, so at load avg
+  ~40 the worker tore down while that import was in flight. The file
+  now settles one layout in `beforeAll`, which loads the engine before
+  any render. Reproduced in 2 of 2 full runs before, 0 of 2 after.
+
 ### 2026-10-30 (heal d455ee76: routing gauntlet immune to host load, v1.2.1-rc001)
 
 - `src/demo/routing/scenarios.test.ts` flaked under load (fan-bus,
