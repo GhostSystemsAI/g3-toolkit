@@ -31,6 +31,7 @@ the exit code.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -44,9 +45,51 @@ SPECS = ROOT / "specs"
 COMPONENT_NS = "https://w3id.org/g3t/components#"
 
 
+# specl pin and the repo-local venv it is provisioned into when the host
+# has no specl on PATH (the forge worker pools ship python3 but not specl,
+# so `pnpm run gates` died at gates:spec there). Gitignored.
+SPECL_PIN = "specl==1.0.0"
+TOOLS_VENV = ROOT / ".tools" / "specl-venv"
+
+
+def _venv_bin(venv: Path) -> Path:
+    return venv / ("Scripts" if os.name == "nt" else "bin")
+
+
+def _venv_python(venv: Path) -> Path:
+    return _venv_bin(venv) / ("python.exe" if os.name == "nt" else "python")
+
+
+def ensure_specl(venv: Path = TOOLS_VENV) -> Path | None:
+    """Return a python interpreter that has specl, provisioning one if needed.
+
+    None means the current process already has specl (its CLIs on PATH or
+    beside sys.executable). Otherwise the repo-local venv is created and
+    `specl==1.0.0` installed into it once; later runs reuse it.
+    Set G3T_SPECL_NO_PROVISION=1 to forbid the install (offline hosts).
+    """
+    here = Path(sys.executable).parent
+    if shutil.which("specl-translate") or (here / "specl-translate").exists():
+        return None
+    py = _venv_python(venv)
+    if not (_venv_bin(venv) / "specl-translate").exists():
+        if os.environ.get("G3T_SPECL_NO_PROVISION") == "1":
+            return None
+        print(f"specl not on PATH; provisioning {SPECL_PIN} into {venv}", file=sys.stderr)
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        subprocess.run(
+            [str(py), "-m", "pip", "install", "-q", "--disable-pip-version-check", SPECL_PIN],
+            check=True,
+        )
+    return py
+
+
 def tool(name: str) -> str:
     """Locate a specl entry point, or explain how to get one."""
     found = shutil.which(name)
+    if not found:
+        beside = Path(sys.executable).parent / name
+        found = str(beside) if beside.exists() else None
     if not found:
         sys.exit(
             f"{name} not found on PATH.\n"
@@ -183,6 +226,12 @@ def check_family(ttls: list[Path], problems: list[str]) -> None:
 
 
 def main() -> int:
+    py = ensure_specl()
+    if py is not None:
+        # Re-exec under the provisioned venv so rdflib (check_family) and
+        # the specl CLIs come from the same pinned install.
+        return subprocess.run([str(py), str(Path(__file__).resolve()), *sys.argv[1:]]).returncode
+
     found = members()
     if not found:
         print("no specification members found under specs/", file=sys.stderr)

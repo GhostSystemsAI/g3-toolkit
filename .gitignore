@@ -18,6 +18,7 @@ docs/source/planning/
 
 # === Dependencies ===
 node_modules
+/.tools/
 .pnpm-store/
 
 # === Test outputs ===
