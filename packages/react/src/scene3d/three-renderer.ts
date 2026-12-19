@@ -38,7 +38,11 @@ export interface Scene3DRenderer {
   setSize(width: number, height: number, pixelRatio: number): void;
   setBackground(css: string): void;
   /** Replace the node and edge buffers (a different graph or new positions). */
-  setGraph(matrices: Float32Array, colors: Float32Array, segments: Float32Array): void;
+  setGraph(
+    matrices: Float32Array,
+    colors: Float32Array,
+    segments: Float32Array,
+  ): void;
   /** Restyle in place: per-instance colours only. */
   setColors(colors: Float32Array): void;
   setEdgeColor(css: string): void;
@@ -46,20 +50,30 @@ export interface Scene3DRenderer {
   /** Instance index under a point in normalized device coords, or null. */
   pick(ndcX: number, ndcY: number): number | null;
   /** World point to CSS pixels; `visible` false when behind the camera. */
-  project(p: Position3D, width: number, height: number): { x: number; y: number; visible: boolean };
+  project(
+    p: Position3D,
+    width: number,
+    height: number,
+  ): { x: number; y: number; visible: boolean };
   render(): void;
   dispose(): void;
 }
 
 export const FOV_DEG = 50;
 
-export function createThreeRenderer(canvas: HTMLCanvasElement): Scene3DRenderer {
+export function createThreeRenderer(
+  canvas: HTMLCanvasElement,
+): Scene3DRenderer {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV_DEG, 1, 0.1, 1e7);
   const sphere = new IcosahedronGeometry(1, 1);
   const nodeMaterial = new MeshBasicMaterial({ color: 0xffffff });
-  const edgeMaterial = new LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 });
+  const edgeMaterial = new LineBasicMaterial({
+    color: 0x94a3b8,
+    transparent: true,
+    opacity: 0.5,
+  });
   const raycaster = new Raycaster();
   const v = new Vector3();
   let nodes: InstancedMesh | null = null;
@@ -94,7 +108,10 @@ export function createThreeRenderer(canvas: HTMLCanvasElement): Scene3DRenderer 
       nodes = new InstancedMesh(sphere, nodeMaterial, count);
       nodes.instanceMatrix.array.set(matrices);
       nodes.instanceMatrix.needsUpdate = true;
-      nodes.instanceColor = new InstancedBufferAttribute(Float32Array.from(colors), 3);
+      nodes.instanceColor = new InstancedBufferAttribute(
+        Float32Array.from(colors),
+        3,
+      );
       nodes.instanceColor.setUsage(DynamicDrawUsage);
       nodes.computeBoundingSphere();
       scene.add(nodes);

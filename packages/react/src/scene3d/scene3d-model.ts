@@ -124,17 +124,17 @@ export function edgeSegments(
 
 /** Parse `#rgb`, `#rrggbb` or `rgb(r, g, b)` to 0..1 floats; null if
  *  the string is none of those (named colours are not resolved). */
-export function parseColor(c: string | undefined): [number, number, number] | null {
+export function parseColor(
+  c: string | undefined,
+): [number, number, number] | null {
   if (!c) return null;
   const s = c.trim();
   let m = /^#([0-9a-f]{3})$/i.exec(s);
   if (m) {
     const h = m[1] ?? "";
-    return [0, 1, 2].map((k) => parseInt(h.charAt(k) + h.charAt(k), 16) / 255) as [
-      number,
-      number,
-      number,
-    ];
+    return [0, 1, 2].map(
+      (k) => parseInt(h.charAt(k) + h.charAt(k), 16) / 255,
+    ) as [number, number, number];
   }
   m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s);
   if (m) {
@@ -211,7 +211,9 @@ export function instanceColors(
   index.ids.forEach((id, i) => {
     let rgb: [number, number, number] = selected.has(id)
       ? highlight
-      : (parseColor(nodeFill(id, ugm, resolved, theme, order)) ?? [0.4, 0.45, 0.55]);
+      : (parseColor(nodeFill(id, ugm, resolved, theme, order)) ?? [
+          0.4, 0.45, 0.55,
+        ]);
     if (id === hovered) rgb = rgb.map((v) => v + (1 - v) * 0.4) as typeof rgb;
     out.set(rgb, i * 3);
   });
@@ -263,18 +265,30 @@ export function orbitEye(s: OrbitState): Position3D {
 }
 
 /** Bounding sphere of the positioned nodes. */
-export function boundingSphere(
-  positions: ReadonlyMap<string, Position3D>,
-): { center: Position3D; radius: number } {
+export function boundingSphere(positions: ReadonlyMap<string, Position3D>): {
+  center: Position3D;
+  radius: number;
+} {
   if (positions.size === 0) return { center: { x: 0, y: 0, z: 0 }, radius: 1 };
-  let minX = Infinity, minY = Infinity, minZ = Infinity;
-  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity;
+  let maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
   for (const p of positions.values()) {
-    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-    minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
   }
-  const center = { x: (minX + maxX) / 2, y: (minY + maxY) / 2, z: (minZ + maxZ) / 2 };
+  const center = {
+    x: (minX + maxX) / 2,
+    y: (minY + maxY) / 2,
+    z: (minZ + maxZ) / 2,
+  };
   let r = 0;
   for (const p of positions.values()) {
     r = Math.max(r, Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z));
@@ -303,7 +317,11 @@ export function focusOrbit(
   return clampOrbit({ ...current, target: { ...p }, distance: radius * 12 });
 }
 
-export function rotate(s: OrbitState, dTheta: number, dPhi: number): OrbitState {
+export function rotate(
+  s: OrbitState,
+  dTheta: number,
+  dPhi: number,
+): OrbitState {
   return clampOrbit({ ...s, theta: s.theta + dTheta, phi: s.phi + dPhi });
 }
 
@@ -347,13 +365,21 @@ const PAN_STEP = 0.05;
 export function cameraKeyOp(key: string, shift = false): CameraKeyOp | null {
   switch (key) {
     case "ArrowLeft":
-      return shift ? { kind: "pan", dx: -PAN_STEP, dy: 0 } : { kind: "rotate", dTheta: -STEP, dPhi: 0 };
+      return shift
+        ? { kind: "pan", dx: -PAN_STEP, dy: 0 }
+        : { kind: "rotate", dTheta: -STEP, dPhi: 0 };
     case "ArrowRight":
-      return shift ? { kind: "pan", dx: PAN_STEP, dy: 0 } : { kind: "rotate", dTheta: STEP, dPhi: 0 };
+      return shift
+        ? { kind: "pan", dx: PAN_STEP, dy: 0 }
+        : { kind: "rotate", dTheta: STEP, dPhi: 0 };
     case "ArrowUp":
-      return shift ? { kind: "pan", dx: 0, dy: PAN_STEP } : { kind: "rotate", dTheta: 0, dPhi: -STEP };
+      return shift
+        ? { kind: "pan", dx: 0, dy: PAN_STEP }
+        : { kind: "rotate", dTheta: 0, dPhi: -STEP };
     case "ArrowDown":
-      return shift ? { kind: "pan", dx: 0, dy: -PAN_STEP } : { kind: "rotate", dTheta: 0, dPhi: STEP };
+      return shift
+        ? { kind: "pan", dx: 0, dy: -PAN_STEP }
+        : { kind: "rotate", dTheta: 0, dPhi: STEP };
     case "+":
     case "=":
       return { kind: "zoom", factor: 1 / 1.2 };

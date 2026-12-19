@@ -62,7 +62,11 @@ import {
   type OrbitState,
   type Scene3DTheme,
 } from "./scene3d-model";
-import { createThreeRenderer, FOV_DEG, type Scene3DRenderer } from "./three-renderer";
+import {
+  createThreeRenderer,
+  FOV_DEG,
+  type Scene3DRenderer,
+} from "./three-renderer";
 
 /** A kosmeo 3D layout request. `preset` takes a 2D or 3D kosmeo name. */
 export interface Graph3DKosmeoLayout {
@@ -129,7 +133,10 @@ async function runLayout(
   if (isEngine(layout)) return layout.compute(ugm);
   // Lazy: the kosmeo adapter (and kosmeo itself) load only when asked for.
   const { KosmeoLayout3D } = await import("@g3-toolkit/core/kosmeo");
-  return new KosmeoLayout3D({ preset: layout.preset as never, seed: layout.seed }).compute(ugm);
+  return new KosmeoLayout3D({
+    preset: layout.preset as never,
+    seed: layout.seed,
+  }).compute(ugm);
 }
 
 export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
@@ -170,7 +177,9 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
     const graphKey = useMemo(() => nodeSetKey(index.ids), [index]);
 
     // ── positions: host map, else the layout ──────────────────────
-    const [computed, setComputed] = useState<Map<string, Position3D> | null>(null);
+    const [computed, setComputed] = useState<Map<string, Position3D> | null>(
+      null,
+    );
     const lKey = layoutKey(layout);
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
@@ -183,7 +192,8 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
           setComputed(p);
         },
         (e: unknown) => {
-          if (live) onLayoutError?.(e instanceof Error ? e : new Error(String(e)));
+          if (live)
+            onLayoutError?.(e instanceof Error ? e : new Error(String(e)));
         },
       );
       return () => {
@@ -207,14 +217,21 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
       if (!el || !r || !o || !positions) return;
       const { width, height } = sizeRef.current;
       const sel = useSelectionStore.getState();
-      const ids = labelIds(positions, orbitEye(o), sel.selectedNodeIds, sel.hoveredNodeId, labelBudget);
+      const ids = labelIds(
+        positions,
+        orbitEye(o),
+        sel.selectedNodeIds,
+        sel.hoveredNodeId,
+        labelBudget,
+      );
       const parts: string[] = [];
       el.replaceChildren();
       for (const id of ids) {
         const p = positions.get(id);
         if (!p) continue;
         const s = r.project(p, width, height);
-        if (!s.visible || s.x < 0 || s.y < 0 || s.x > width || s.y > height) continue;
+        if (!s.visible || s.x < 0 || s.y < 0 || s.x > width || s.y > height)
+          continue;
         const span = document.createElement("span");
         span.className = "g3t-scene3d-label";
         span.textContent = labelText(id, ugm, resolved);
@@ -279,7 +296,11 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
         if (!positions) return;
         const o = orbitRef.current;
         setOrbit(
-          fitOrbit(boundingSphere(positions), FOV_DEG, o ? { theta: o.theta, phi: o.phi } : undefined),
+          fitOrbit(
+            boundingSphere(positions),
+            FOV_DEG,
+            o ? { theta: o.theta, phi: o.phi } : undefined,
+          ),
           tween,
         );
       },
@@ -301,7 +322,10 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
         requestRender();
       };
       resize();
-      const ro = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+      const ro =
+        typeof ResizeObserver === "function"
+          ? new ResizeObserver(resize)
+          : null;
       ro?.observe(wrap);
       return () => {
         ro?.disconnect();
@@ -324,10 +348,21 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
       const st = useSelectionStore.getState();
       r.setGraph(
         instanceMatrices(index, positions, sizes),
-        instanceColors(index, ugm, resolved, theme, st.selectedNodeIds, st.hoveredNodeId),
+        instanceColors(
+          index,
+          ugm,
+          resolved,
+          theme,
+          st.selectedNodeIds,
+          st.hoveredNodeId,
+        ),
         edgeSegments(ugm, positions),
       );
-      const reason = refitDecision(graphKeyRef.current, graphKey, explicitFitRef.current);
+      const reason = refitDecision(
+        graphKeyRef.current,
+        graphKey,
+        explicitFitRef.current,
+      );
       graphKeyRef.current = graphKey;
       explicitFitRef.current = false;
       if (reason) fitNow(reason === "explicit");
@@ -339,11 +374,22 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
     useEffect(() => {
       const r = rendererRef.current;
       if (!r || !positions) return;
-      r.setColors(instanceColors(index, ugm, resolved, theme, selected, hovered));
+      r.setColors(
+        instanceColors(index, ugm, resolved, theme, selected, hovered),
+      );
       r.setEdgeColor(theme.edgeColor);
       r.setBackground(theme.canvasBg);
       requestRender();
-    }, [index, ugm, resolved, theme, selected, hovered, positions, requestRender]);
+    }, [
+      index,
+      ugm,
+      resolved,
+      theme,
+      selected,
+      hovered,
+      positions,
+      requestRender,
+    ]);
 
     useImperativeHandle(
       ref,
@@ -360,7 +406,14 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
     );
 
     // ── pointer + keyboard ────────────────────────────────────────
-    const drag = useRef<{ x: number; y: number; sx: number; sy: number; button: number; shift: boolean } | null>(null);
+    const drag = useRef<{
+      x: number;
+      y: number;
+      sx: number;
+      sy: number;
+      button: number;
+      shift: boolean;
+    } | null>(null);
     const hoverFrame = useRef<number | null>(null);
 
     const pickAt = useCallback(
@@ -379,7 +432,14 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
     );
 
     const onPointerDown = (e: React.PointerEvent) => {
-      drag.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, button: e.button, shift: e.shiftKey };
+      drag.current = {
+        x: e.clientX,
+        y: e.clientY,
+        sx: e.clientX,
+        sy: e.clientY,
+        button: e.button,
+        shift: e.shiftKey,
+      };
       (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     };
     const onPointerMove = (e: React.PointerEvent) => {
@@ -391,7 +451,8 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
         d.x = e.clientX;
         d.y = e.clientY;
         const { height } = sizeRef.current;
-        if (d.button === 2 || d.shift) setOrbit(panOrbit(o, -dx / height, dy / height), false);
+        if (d.button === 2 || d.shift)
+          setOrbit(panOrbit(o, -dx / height, dy / height), false);
         else setOrbit(rotate(o, -dx * 0.008, -dy * 0.008), false);
         return;
       }
@@ -412,7 +473,8 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
       const d = drag.current;
       drag.current = null;
       if (!d || d.button !== 0) return;
-      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > CLICK_SLOP_PX) return;
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > CLICK_SLOP_PX)
+        return;
       const id = pickAt(e.clientX, e.clientY);
       const store = useSelectionStore.getState();
       if (id) {
@@ -448,7 +510,13 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
       <div
         ref={wrapRef}
         className={["g3t-scene3d", className].filter(Boolean).join(" ")}
-        style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", ...style }}
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          overflow: "hidden",
+          ...style,
+        }}
         data-testid={props["data-testid"]}
       >
         <canvas
@@ -459,7 +527,13 @@ export const Graph3DView = forwardRef<Graph3DViewHandle, Graph3DViewProps>(
             props["aria-label"] ??
             `3D graph view, ${index.ids.length} nodes. Arrow keys orbit, Shift+arrows pan, plus and minus zoom, F fits. Use the table view for a screen-reader navigable list.`
           }
-          style={{ display: "block", width: "100%", height: "100%", touchAction: "none", outlineOffset: 2 }}
+          style={{
+            display: "block",
+            width: "100%",
+            height: "100%",
+            touchAction: "none",
+            outlineOffset: 2,
+          }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

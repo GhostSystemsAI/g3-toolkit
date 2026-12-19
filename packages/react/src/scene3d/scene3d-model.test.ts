@@ -51,7 +51,9 @@ describe("instance matrices", () => {
     const m = instanceMatrices(idx, POS, new Map([["b", 9]]));
     expect(m.length).toBe(idx.ids.length * 16);
     const ib = idx.indexOf.get("b")! * 16;
-    expect([m[ib + 12], m[ib + 13], m[ib + 14], m[ib + 15]]).toEqual([-4, 0, 5, 1]);
+    expect([m[ib + 12], m[ib + 13], m[ib + 14], m[ib + 15]]).toEqual([
+      -4, 0, 5, 1,
+    ]);
     expect([m[ib], m[ib + 5], m[ib + 10]]).toEqual([9, 9, 9]);
     const ia = idx.indexOf.get("a")! * 16;
     expect(m[ia]).toBe(DEFAULT_NODE_RADIUS);
@@ -75,8 +77,12 @@ describe("instance matrices", () => {
     const a = await new KosmeoLayout3D({ seed: 5 }).compute(u);
     const b = await new KosmeoLayout3D({ seed: 5 }).compute(u);
     const idx = buildIndex(u);
-    expect(Array.from(instanceMatrices(idx, b))).toEqual(Array.from(instanceMatrices(idx, a)));
-    expect(Array.from(instanceMatrices(idx, a)).every(Number.isFinite)).toBe(true);
+    expect(Array.from(instanceMatrices(idx, b))).toEqual(
+      Array.from(instanceMatrices(idx, a)),
+    );
+    expect(Array.from(instanceMatrices(idx, a)).every(Number.isFinite)).toBe(
+      true,
+    );
   });
 });
 
@@ -91,7 +97,9 @@ describe("colour mapping (one colour system with the 2D adapters)", () => {
   it("takes the style engine's resolved fill first", () => {
     const u = tri();
     const idx = buildIndex(u);
-    const resolved = new Map<string, VisualAttributes>([["a", { fill: "#ff0000" }]]);
+    const resolved = new Map<string, VisualAttributes>([
+      ["a", { fill: "#ff0000" }],
+    ]);
     const c = instanceColors(idx, u, resolved, LIGHT_THEME);
     const i = idx.indexOf.get("a")! * 3;
     expect(Array.from(c.slice(i, i + 3))).toEqual([1, 0, 0]);
@@ -101,10 +109,15 @@ describe("colour mapping (one colour system with the 2D adapters)", () => {
     const u = tri();
     const idx = buildIndex(u);
     const c = instanceColors(idx, u, undefined, LIGHT_THEME);
-    const at = (id: string) => Array.from(c.slice(idx.indexOf.get(id)! * 3, idx.indexOf.get(id)! * 3 + 3));
+    const at = (id: string) =>
+      Array.from(
+        c.slice(idx.indexOf.get(id)! * 3, idx.indexOf.get(id)! * 3 + 3),
+      );
     expect(at("a")).toEqual(at("c"));
     expect(at("a")).not.toEqual(at("b"));
-    expect(at("a")).toEqual(Array.from(Float32Array.from(parseColor(LIGHT_THEME.typePalette[0])!)));
+    expect(at("a")).toEqual(
+      Array.from(Float32Array.from(parseColor(LIGHT_THEME.typePalette[0])!)),
+    );
   });
 
   it("a theme change restyles: different palette, different colours", () => {
@@ -125,7 +138,9 @@ describe("colour mapping (one colour system with the 2D adapters)", () => {
     const c = instanceColors(idx, u, undefined, LIGHT_THEME, new Set(["b"]));
     const i = idx.indexOf.get("b")! * 3;
     expect(Array.from(c.slice(i, i + 3))).toEqual(
-      Array.from(Float32Array.from(parseColor(LIGHT_THEME.selectionHighlight)!)),
+      Array.from(
+        Float32Array.from(parseColor(LIGHT_THEME.selectionHighlight)!),
+      ),
     );
   });
 });
@@ -141,7 +156,9 @@ describe("picking and labels", () => {
   it("labels hovered, selected and the nearest-K nodes only", () => {
     const ids = labelIds(POS, { x: 0, y: 0, z: -10 }, new Set(["a"]), "b", 1);
     expect(new Set(ids)).toEqual(new Set(["a", "b", "c"]));
-    expect(labelIds(POS, { x: 0, y: 0, z: -10 }, new Set(), null, 1)).toEqual(["c"]);
+    expect(labelIds(POS, { x: 0, y: 0, z: -10 }, new Set(), null, 1)).toEqual([
+      "c",
+    ]);
     expect(labelIds(POS, { x: 0, y: 0, z: 0 }, new Set(), null, 0)).toEqual([]);
   });
 
@@ -149,7 +166,9 @@ describe("picking and labels", () => {
     const u = tri();
     expect(labelText("a", u, undefined)).toBe("Alpha");
     expect(labelText("b", u, undefined)).toBe("b");
-    expect(labelText("b", u, new Map([["b", { labelText: "Bee" }]]))).toBe("Bee");
+    expect(labelText("b", u, new Map([["b", { labelText: "Bee" }]]))).toBe(
+      "Bee",
+    );
   });
 });
 
@@ -159,7 +178,9 @@ describe("camera doctrine in 3D (D15)", () => {
     expect(k).toBe(nodeSetKey(["a", "b"]));
     expect(refitDecision(null, k)).toBe("first-mount");
     expect(refitDecision(k, k)).toBeNull();
-    expect(refitDecision(k, nodeSetKey(["a", "b", "c"]))).toBe("different-graph");
+    expect(refitDecision(k, nodeSetKey(["a", "b", "c"]))).toBe(
+      "different-graph",
+    );
     expect(refitDecision(k, k, true)).toBe("explicit");
   });
 
@@ -169,11 +190,18 @@ describe("camera doctrine in 3D (D15)", () => {
     expect(o.target).toEqual(s.center);
     expect(o.distance).toBeGreaterThan(s.radius);
     const eye = orbitEye(o);
-    expect(Math.hypot(eye.x - s.center.x, eye.y - s.center.y, eye.z - s.center.z)).toBeCloseTo(o.distance);
+    expect(
+      Math.hypot(eye.x - s.center.x, eye.y - s.center.y, eye.z - s.center.z),
+    ).toBeCloseTo(o.distance);
   });
 
   it("keyboard: arrows orbit, shift+arrows pan, +/- zoom, f fits, others pass", () => {
-    const o: OrbitState = { target: { x: 0, y: 0, z: 0 }, distance: 100, theta: 0, phi: 1 };
+    const o: OrbitState = {
+      target: { x: 0, y: 0, z: 0 },
+      distance: 100,
+      theta: 0,
+      phi: 1,
+    };
     const left = cameraKeyOp("ArrowLeft")!;
     expect(applyCameraOp(o, left).theta).toBeLessThan(0);
     const panned = applyCameraOp(o, cameraKeyOp("ArrowRight", true)!);
