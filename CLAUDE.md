@@ -284,6 +284,12 @@ The Scale shell carries a 2D/3D toggle: 3D draws the full member
 graph through `Graph3DView` (`@g3-toolkit/react/scene3d`) with the
 kosmeo 3D presets. The same view is also its own landing card, 3D Graph
 (`src/demo/graph3d/Graph3DShell.tsx`, Jake A24).
+The Routing Lab has a Placement engine selector (Jake A26): g3t layered
+(default) or any kosmeo 2D preset places the top-level boxes over the
+layered template (`src/demo/routing/kosmeo-placement.ts`), g3's router
+draws the edges with the Lab's knobs, and the quality panel grades
+both; kosmeo loads on first selection. Measured per-preset quality:
+planning/routing-lab-kosmeo-engines.md.
 Two are environment-gated there: Scale is hidden in DEV and Style Lab
 is shown only in DEV, so the deployed page shows twelve and `pnpm run dev`
 shows twelve different ones. `SHELL_MAP` in src/demo/Demo.tsx holds

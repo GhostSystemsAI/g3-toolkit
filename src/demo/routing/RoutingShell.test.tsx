@@ -31,6 +31,7 @@ const captured = vi.hoisted(() => ({
     geometry: StructuralGeometry;
   }>,
   onElementClick: null as ((info: ClickInfo) => void) | null,
+  dragRouteOptions: null as Record<string, unknown> | null,
 }));
 
 vi.mock("@g3-toolkit/react", async (importOriginal) => {
@@ -41,7 +42,9 @@ vi.mock("@g3-toolkit/react", async (importOriginal) => {
       input: StructuralGraphInput;
       geometry: StructuralGeometry;
       onElementClick?: (info: ClickInfo) => void;
+      dragRouteOptions?: Record<string, unknown>;
     }) => {
+      captured.dragRouteOptions = props.dragRouteOptions ?? null;
       captured.scenes.push({ input: props.input, geometry: props.geometry });
       captured.onElementClick = props.onElementClick ?? null;
       return <div data-testid="rlab-svg-stub" />;
@@ -51,6 +54,8 @@ vi.mock("@g3-toolkit/react", async (importOriginal) => {
 
 import { RoutingShell } from "./RoutingShell";
 import { ROUTING_SCENARIOS } from "./scenarios";
+import { KOSMEO_PRESETS } from "@g3-toolkit/core/kosmeo";
+import { PLACEMENT_ENGINES } from "./RoutingShell";
 
 beforeEach(() => {
   captured.scenes.length = 0;
@@ -258,5 +263,91 @@ describe("RoutingShell", () => {
     expect(screen.getByTestId("rlab-crossings").textContent).toMatch(
       /crossings:\s*\d+/,
     );
+  });
+
+  it("placement engine: offers g3t layered plus every kosmeo 2D preset", () => {
+    render(<RoutingShell onBack={() => {}} />);
+    const select = screen.getByTestId(
+      "rlab-engine-select",
+    ) as HTMLSelectElement;
+    expect(select.value).toBe("g3t");
+    const values = [...select.options].map((o) => o.value);
+    expect(values[0]).toBe("g3t");
+    expect(new Set(values.slice(1))).toEqual(new Set(KOSMEO_PRESETS));
+    expect(PLACEMENT_ENGINES.find((e) => e.id === "kosmeo")?.label).toBe(
+      "kosmeo: energy",
+    );
+  });
+
+  it("placement engine: a kosmeo preset moves the boxes, keeps the input, and re-routes drags with the Lab's knobs", async () => {
+    render(<RoutingShell onBack={() => {}} />);
+    await waitFor(() => expect(captured.scenes.length).toBeGreaterThan(0));
+    const layered = captured.scenes.at(-1)!;
+    fireEvent.change(screen.getByTestId("rlab-engine-select"), {
+      target: { value: "tree" },
+    });
+    await waitFor(
+      () => {
+        const last = captured.scenes.at(-1)!;
+        expect(last.geometry).not.toBe(layered.geometry);
+        expect(Object.keys(last.geometry.edges ?? {}).length).toBe(
+          layered.input.edges.length,
+        );
+      },
+      { timeout: 20000 },
+    );
+    const placed = captured.scenes.at(-1)!;
+    expect(placed.input).toBe(layered.input);
+    const moved = Object.keys(layered.geometry.nodes).some(
+      (id) =>
+        placed.geometry.nodes[id]!.x !== layered.geometry.nodes[id]!.x ||
+        placed.geometry.nodes[id]!.y !== layered.geometry.nodes[id]!.y,
+    );
+    expect(moved).toBe(true);
+    // Drags under a kosmeo placement still route with the Lab's knobs
+    // (nudge and smart attach are ON in the Lab, off in the library).
+    expect(captured.dragRouteOptions).toMatchObject({
+      nudge: true,
+      smartAttach: true,
+    });
+    expect(screen.getByTestId("rlab-metrics").textContent).toContain(
+      `${placed.input.edges.length} / ${placed.input.edges.length}`,
+    );
+  }, 30000);
+
+  it("placement engine: layered-only controls disable under kosmeo; Re-layout advances the seed", async () => {
+    render(<RoutingShell onBack={() => {}} />);
+    const relayout = screen.getByTestId("rlab-relayout");
+    for (const id of [
+      "rlab-placement-select",
+      "rlab-layering-select",
+      "rlab-effort-select",
+    ]) {
+      expect((screen.getByTestId(id) as HTMLSelectElement).disabled).toBe(
+        false,
+      );
+    }
+    fireEvent.change(screen.getByTestId("rlab-engine-select"), {
+      target: { value: "stress" },
+    });
+    for (const id of [
+      "rlab-placement-select",
+      "rlab-layering-select",
+      "rlab-effort-select",
+    ]) {
+      const el = screen.getByTestId(id) as HTMLSelectElement;
+      expect(el.disabled).toBe(true);
+      expect(el.title).toMatch(/g3t layered engine/);
+    }
+    // Routing controls stay live.
+    expect(
+      (screen.getByTestId("rlab-nudge-toggle") as HTMLInputElement).disabled,
+    ).toBe(false);
+    expect(
+      (screen.getByTestId("rlab-pitch-select") as HTMLSelectElement).disabled,
+    ).toBe(false);
+    expect(relayout.title).toContain("seed (now 7)");
+    fireEvent.click(relayout);
+    expect(relayout.title).toContain("seed (now 8)");
   });
 });

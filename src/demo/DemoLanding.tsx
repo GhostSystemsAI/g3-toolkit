@@ -112,11 +112,16 @@ export const CAPABILITY_SURFACES: Scenario[] = [
     title: "Routing Lab",
     subtitle: "Hard edge-routing scenarios, graded live",
     description:
-      "Adversarial structural graphs built to stress the layered engine's orthogonal edge routing: long-span edges over populated layers, complete bipartite crossing storms (single and double), obstacle fields past the router's 64-box prune threshold, whole rails of back edges, wrong-way ports, and interlocking cycles. Per-edge colors plus hover/click tracing keep one line followable through the crossings, and every laid-out scene is graded live: routed coverage, crossings, bends, and hard box violations.",
+      "Adversarial structural graphs built to stress the layered engine's orthogonal edge routing: long-span edges over populated layers, complete bipartite crossing storms (single and double), obstacle fields past the router's 64-box prune threshold, whole rails of back edges, wrong-way ports, and interlocking cycles. Per-edge colors plus hover/click tracing keep one line followable through the crossings, and every laid-out scene is graded live: routed coverage, crossings, bends, and hard box violations. Placement engines are selectable: the g3t layered engine or any kosmeo preset places the boxes, and g3's router draws the edges over either, so the grades compare engines on the same scenario.",
     accent: "#fb7185",
     accentGlow: "rgba(251, 113, 133, 0.15)",
     icon: "⎇",
-    tags: ["layoutStructural", "edge routes", "quality metrics"],
+    tags: [
+      "layoutStructural",
+      "kosmeo placement",
+      "edge routes",
+      "quality metrics",
+    ],
   },
   {
     id: "rdf12-hyperarcs",
