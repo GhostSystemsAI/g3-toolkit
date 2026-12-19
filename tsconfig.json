@@ -15,7 +15,9 @@
     "jsx": "react-jsx",
     "paths": {
       "@g3-toolkit/core": ["./packages/core/src/index.ts"],
+      "@g3-toolkit/core/kosmeo": ["./packages/core/src/kosmeo/index.ts"],
       "@g3-toolkit/react": ["./packages/react/src/index.ts"],
+      "@g3-toolkit/react/kosmeo": ["./packages/react/src/kosmeo/index.ts"],
       "@g3-toolkit/charts": ["./packages/charts/src/index.ts"]
     },
     "ignoreDeprecations": "6.0"

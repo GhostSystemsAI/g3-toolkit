@@ -2,6 +2,21 @@ export { ForceLayout } from "./force-layout";
 export { HierarchyLayout } from "./hierarchy-layout";
 export { DagreLayout } from "./dagre-layout";
 export { G3tLayeredLayout } from "./g3t-ugm-layout";
+// kosmeo (optional engine): the preset table and option types only.
+// KosmeoLayout itself carries the import() of the optional peer and
+// ships through the opt-in `@g3-toolkit/core/kosmeo` subpath, because
+// this entry is re-exported by the root barrel (kosmeo-presets.ts).
+export {
+  KOSMEO_PRESETS,
+  KOSMEO_PINNABLE_PRESETS,
+  isKosmeoPreset,
+  kosmeoEntryOf,
+} from "./kosmeo-presets";
+export type {
+  KosmeoPreset,
+  KosmeoEntry,
+  KosmeoLayoutOptions,
+} from "./kosmeo-presets";
 // RTE-011 (LR-15): the pure edge router, exported so views can
 // re-route live during drags against an offset geometry.
 export { routeStructuralEdges } from "./g3t-engine/g3t-routing";

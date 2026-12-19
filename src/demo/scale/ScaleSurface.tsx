@@ -23,9 +23,12 @@ import {
   createDefaultMenuManager,
   CytoscapeCanvas,
   GraphToolbar,
+  LAYOUTS,
   useSelectionStore,
   type EncodingSpec,
+  type LayoutDef,
 } from "@g3-toolkit/react";
+import { registerKosmeoLayout } from "@g3-toolkit/react/kosmeo";
 import type { Core } from "cytoscape";
 import {
   bundleEdges,
@@ -277,8 +280,29 @@ function markReady(label: string) {
   markPhase(label, "cy-init(ready)");
 }
 
+/** A8 brief §2: the optional kosmeo engine beside fcose in this
+ *  shell's layout dropdown, so the reviewer can compare them live on
+ *  the same graph. Each entry runs on the live instance (an explicit
+ *  user op; the camera fits as for every toolbar layout run). Rendered
+ *  output awaits owner review. */
+export const SCALE_LAYOUTS: LayoutDef[] = [
+  ...LAYOUTS,
+  { id: "kosmeo:classic", label: "kosmeo: classic", group: "external" },
+  { id: "kosmeo:multilevel", label: "kosmeo: multilevel", group: "external" },
+  { id: "kosmeo:kosmeo", label: "kosmeo: energy", group: "external" },
+  { id: "kosmeo:stress", label: "kosmeo: stress", group: "external" },
+];
+
 export function ScaleSurface({ onBack }: { onBack: () => void }) {
   const model = getModel();
+  // Lazy and once-only: the kosmeo Cytoscape layout and its engine
+  // entries are fetched when this shell mounts, never by the landing
+  // page or another shell.
+  useEffect(() => {
+    registerKosmeoLayout().catch((err: unknown) =>
+      console.error("[scale] kosmeo unavailable", err),
+    );
+  }, []);
 
   const reducedMotion = usePrefersReducedMotion();
   // Live instance for the GraphToolbar (review 4.1; also the 5.14
@@ -645,7 +669,7 @@ export function ScaleSurface({ onBack }: { onBack: () => void }) {
               zIndex: 5,
             }}
           >
-            <GraphToolbar ugm={canvasUgm} core={core} />
+            <GraphToolbar ugm={canvasUgm} core={core} layouts={SCALE_LAYOUTS} />
           </div>
           <CytoscapeCanvas
             ugm={canvasUgm}

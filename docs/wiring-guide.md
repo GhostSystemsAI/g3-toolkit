@@ -252,6 +252,56 @@ import { runGraphLayout, DEFAULT_LAYOUT_OPTIONS } from "@g3-toolkit/react";
 // Fourth argument `true` randomizes (the "shuffle" escape hatch).
 ```
 
+### Lay out with kosmeo (optional engine)
+
+[kosmeo](https://kosmeo.dev) (Apache-2.0, WebAssembly with a plain-JS
+fallback) is an OPT-IN layout engine: deterministic for a seed, with
+presets from force-directed (`classic`, `multilevel`) through energy
+(`kosmeo`, `stress`) to placed-at-once (`tree`, `layered`, `radial`).
+It is an optional peer dependency: install it (`pnpm add kosmeo`) and
+import the two `./kosmeo` subpaths. Nothing else in the toolkit
+imports it, so a host that skips it builds and runs exactly as
+before, and fcose stays the canvas default. Each preset loads only
+its own engine entry (`kosmeo/force`, `kosmeo/energy` or
+`kosmeo/layered`), when it first runs.
+
+```tsx
+import { CytoscapeCanvas } from "@g3-toolkit/react";
+import { registerKosmeoLayout } from "@g3-toolkit/react/kosmeo";
+import { KosmeoLayout } from "@g3-toolkit/core/kosmeo";
+
+// Canvas: register once (idempotent, lazy), then ask for it by name.
+// The canvas waits for the preset's engine entry and builds once, so
+// kosmeo's run is the first and only layout.
+void registerKosmeoLayout();
+export const Kosmeo = () => (
+  <CytoscapeCanvas
+    ugm={ugm}
+    layout="kosmeo"
+    layoutOptions={{ preset: "classic", seed: 7 }}
+  />
+);
+
+// Toolbar: offer it in GraphToolbar's dropdown (ids "kosmeo:<preset>").
+// <GraphToolbar ugm={ugm} core={cy}
+//   layouts={[...LAYOUTS, { id: "kosmeo:classic", label: "kosmeo", group: "external" }]} />
+
+// Positions without a canvas: the LayoutEngine interface.
+export async function positions() {
+  const layout = new KosmeoLayout({ preset: "classic", seed: 7 });
+  return layout.compute(ugm, { pinned: new Map([["n0", { x: 0, y: 0 }]]) });
+}
+```
+
+Same UGM and seed give the same positions on every machine. Pinned
+nodes hold exactly; in kosmeo 0.4.0 only `classic` can hold a pin,
+so `KosmeoLayout` REJECTS pins on any other preset rather than moving
+them. Without the package installed, `compute` and
+`registerKosmeoLayout` reject with an error naming `kosmeo`. A
+kosmeo run on the canvas follows the camera rule: it happens on mount
+of a new graph or on an explicit layout selection, never on a theme,
+spec or selection change.
+
 ### Theme from your app's settings
 
 ```tsx
@@ -551,6 +601,7 @@ export function CanvasWithOps({ ugm }) {
   );
 }
 ```
+
 ### Grow or shrink a drawn graph without rebuilding it
 
 CI-executed in `examples/wiring/src/wiring-examples.test.tsx`. An

@@ -166,6 +166,12 @@ import {
   type PlacementEdge,
 } from "@g3-toolkit/core";
 import { viewClass } from "../../theme/view-class";
+import {
+  getKosmeoEngineLoader,
+  onKosmeoEngineLoader,
+  isKosmeoRegistrationPending,
+  KOSMEO_UNREGISTERED_MESSAGE,
+} from "./kosmeo-runtime";
 
 export type CyStylesheet = cytoscape.StylesheetCSS | cytoscape.StylesheetStyle;
 
@@ -2445,6 +2451,64 @@ export function CytoscapeCanvas({
   // eslint-disable-next-line react-hooks/refs
   layoutOptionsRef.current = layoutOptions;
 
+  // kosmeo (optional engine, `layout="kosmeo"`, preset via
+  // layoutOptions.preset, default classic). The engine entry for the
+  // preset loads asynchronously through the slot registerKosmeoLayout()
+  // (@g3-toolkit/react/kosmeo) fills, and the instance is built only
+  // once it is ready, so kosmeo's run is the first and only layout (no
+  // fcose pass to be replaced, no second fit). Inert for every other
+  // layout: kosmeoReady stays null and is not a re-init trigger.
+  const kosmeoPreset =
+    layout === "kosmeo"
+      ? String(
+          (layoutOptions as { preset?: unknown } | undefined)?.preset ??
+            "classic",
+        )
+      : null;
+  const [kosmeoLoaderTick, setKosmeoLoaderTick] = useState(0);
+  const [kosmeoEngine, setKosmeoEngine] = useState<{
+    preset: string;
+    engine: unknown;
+  } | null>(null);
+  useEffect(() => {
+    if (kosmeoPreset === null) return;
+    const loader = getKosmeoEngineLoader();
+    if (!loader) {
+      // A parent's registerKosmeoLayout() effect runs AFTER this child
+      // effect in the same commit, so check on the next task before
+      // calling the registration missing.
+      const timer = setTimeout(() => {
+        if (!getKosmeoEngineLoader() && !isKosmeoRegistrationPending()) {
+          console.warn(KOSMEO_UNREGISTERED_MESSAGE);
+        }
+      }, 0);
+      const unsubscribe = onKosmeoEngineLoader(() =>
+        setKosmeoLoaderTick((t) => t + 1),
+      );
+      return () => {
+        clearTimeout(timer);
+        unsubscribe();
+      };
+    }
+    let cancelled = false;
+    loader(kosmeoPreset).then(
+      (engine) => {
+        if (!cancelled) setKosmeoEngine({ preset: kosmeoPreset, engine });
+      },
+      (err: unknown) => {
+        if (!cancelled)
+          console.error("[g3t] kosmeo engine failed to load", err);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [kosmeoPreset, kosmeoLoaderTick]);
+  const kosmeoReady =
+    kosmeoPreset !== null && kosmeoEngine?.preset === kosmeoPreset
+      ? kosmeoEngine
+      : null;
+
   const initCytoscape = useCallback((): (() => void) | undefined => {
     // MR-1 flash fix: the scene is read from the ref (the callback's
     // deps carry graph IDENTITY via graphEpoch, not the scene object).
@@ -2546,6 +2610,10 @@ export function CytoscapeCanvas({
       : sameUgmRebuild
         ? "preset" // LR-45: identical graph, keep positions; no fcose
         : (layout ?? (fcoseRegistered ? "fcose" : "cose"));
+    // kosmeo: defer the build until the engine entry is loaded (the
+    // effect above re-runs this callback through kosmeoReady). A
+    // same-graph rebuild replays positions as preset and needs none.
+    if (layoutName === "kosmeo" && !kosmeoReady) return undefined;
 
     // Deprecation (owner ruling 2026-07-28): the structural path.
     if (
@@ -2634,6 +2702,16 @@ export function CytoscapeCanvas({
             }
           : {}),
         ...(layoutName === "fcose" ? FCOSE_TUNING : {}),
+        ...(layoutName === "kosmeo" && kosmeoReady
+          ? {
+              preset: kosmeoReady.preset,
+              // The per-preset entry, so kosmeo/cytoscape does not
+              // fall back to importing the whole package.
+              engine: kosmeoReady.engine,
+              error: (e: unknown) =>
+                console.error("[g3t] kosmeo refused the layout run", e),
+            }
+          : {}),
         // Caller spacing/fit tuning (review 5.11): wins over the
         // built-in fcose/cose numbers above.
         ...(layoutOptionsRef.current ?? {}),
@@ -3074,6 +3152,9 @@ export function CytoscapeCanvas({
     // MR-1 flash fix: graph IDENTITY drives recreation; scene objects
     // over the same graph go through the patch effect above.
     graphEpoch,
+    // kosmeo: null unless layout="kosmeo"; changes once when the
+    // preset's engine entry arrives (the deferred first build).
+    kosmeoReady,
   ]);
 
   // Scene routing (MR-1 flash fix): decide per structural change

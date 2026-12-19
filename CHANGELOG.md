@@ -2,6 +2,61 @@
 
 ## Unreleased
 
+### 2026-12-19 (kosmeo as an opt-in layout engine, A8 brief section 2, v1.2.1-rc002)
+
+kosmeo 0.4.0 (npm, Apache-2.0, WebAssembly with a JS fallback) joins as
+an OPTIONAL layout engine. fcose stays the canvas default; a host that
+does not ask for kosmeo builds, bundles and renders exactly as before.
+Record: planning/kosmeo-layout-engine-round.md.
+
+- core: `KosmeoLayout` (`LayoutEngine`, id `kosmeo`; options `preset`,
+  default `classic`, plus `seed` and `budget`) in the NEW opt-in
+  subpath `@g3-toolkit/core/kosmeo`, with `loadKosmeoEntry`. It
+  converts the UGM to `(nodeCount, Uint32Array edges)` and loads only
+  the per-engine entry the preset needs (`kosmeo/force`,
+  `kosmeo/energy`, `kosmeo/layered`) by dynamic `import()`. Without
+  the package it rejects with an error naming `kosmeo`.
+  `./layout` exports the preset table (`KOSMEO_PRESETS`,
+  `KOSMEO_PINNABLE_PRESETS`, `isKosmeoPreset`, `kosmeoEntryOf`) and
+  option types, but not the class.
+- Why a subpath and not `./layout`: measured with Vite 8, a host build
+  FAILS ("Rolldown failed to resolve import") when a dependency's
+  literal `import()` of an uninstalled optional peer is reachable,
+  even inside try/catch. `./layout` is re-exported by the root barrel,
+  so the class there would break every host without kosmeo. Same
+  pattern as `./timeline`; `check-optional-peers.mjs` now lists
+  kosmeo as opt-in for `./kosmeo` in both packages.
+- Pins: kosmeo holds a node through a warm start plus its `pinned`
+  mask, which only `classic` accepts in 0.4.0. Pinned nodes hold
+  exactly on `classic`; every other preset REJECTS a pinned layout
+  rather than moving the pins.
+- react: `CytoscapeCanvas` accepts `layout="kosmeo"` (preset through
+  `layoutOptions.preset`). `registerKosmeoLayout()` from the new opt-in
+  `@g3-toolkit/react/kosmeo` registers `kosmeo/cytoscape` once and
+  lazily. The canvas builds once, after the preset's engine entry
+  loads, so kosmeo's run is the first and only layout. A same-graph
+  rerender does not re-init (camera doctrine). If kosmeo is not
+  registered, the canvas warns instead of running another engine.
+- react: `GraphToolbar` takes a `layouts` prop (default `LAYOUTS`,
+  unchanged); `kosmeo:<preset>` ids run kosmeo on the live instance.
+  `LayoutDef.group` gains `"external"`.
+- demo: the Scale shell offers kosmeo classic, multilevel, energy and
+  stress beside fcose in its layout dropdown and registers kosmeo on
+  mount. Rendered output AWAITS OWNER REVIEW; nothing in the gate
+  covers it.
+- docs: wiring guide "Lay out with kosmeo (optional engine)", with its
+  executable twin `examples/wiring/src/kosmeo-layout.test.tsx`.
+- Tests run against the real package, not a mock: determinism, pins
+  holding, the pin refusal, one run per engine entry, the
+  preset-table mirror of `kosmeo/entries`, and a headless-Cytoscape
+  run through `kosmeo/cytoscape`. The missing-package test injects a
+  failing importer.
+- Bundle ledger: core 245 -> 249 KB (measured 246.7), react 475 -> 478
+  KB (measured 475.3), with the rationale in
+  `scripts/check-bundle-size.mjs`. kosmeo adds no bytes to either dist.
+- `api-surface.json` updated on purpose: two new entries and four
+  `./layout` symbols.
+
 ### 2026-12-18 (merged main proven gate-green after four merges at `de7979b`)
 
 `pnpm run gates` was red on the merged tree in three places, none of
@@ -258,7 +313,7 @@ Defects against shipped behavior:
 
 - **`ShaclShapeBrowser` no longer lists an empty `targetClass` as a
   target (#54).** `targetsOf` always put `{ kind: "class", value:
-  shape.targetClass }` first, and `targetClass` is required on
+shape.targetClass }` first, and `targetClass` is required on
   `ShaclShape`, so a shape targeted only by `sh:targetSubjectsOf` or a
   SPARQL target, or with no target at all, passed `""` and rendered
   "→ , subjects of decomposes", "→ , SPARQL target" or a bare "→". An
@@ -388,7 +443,7 @@ Additions to the public surface:
   #32).** `composeCanvasStylesheet` pushed the `stylesheet` prop after
   `OVERLAY_RULES` and `overlayThemeRules`, and Cytoscape resolves rules
   by order alone (it has no selector specificity), so a host `node {
-  border-width: 1 }` or `edge { width: 1.5 }` stripped the overlay
+border-width: 1 }` or `edge { width: 1.5 }` stripped the overlay
   border and line width from every member, and a host attribute or
   focus-class color beat the overlay color; the #32 theme color reached
   a member only where the host set nothing. The host sheet now lands
@@ -484,7 +539,7 @@ Additions to the public surface:
   `initialExpanded`, and `ariaLabel` (default "Hierarchy"). A selection
   arriving from outside (store or `selected`, including at mount) opens
   the branch of every copy and calls `scrollIntoView({ block: "nearest"
-  })` on the first; a pick inside the tree does neither. The breadcrumb
+})` on the first; a pick inside the tree does neither. The breadcrumb
   still follows the first incoming edge, so a node under several
   parents shows one path there. Tests cover each item plus the DAG
   placement, the cycle cut and the per-row limit; the wiring guide
@@ -668,7 +723,7 @@ the affected suites re-run after each merge. Round log:
 
 - **Overlays can be walked in order (#20).** A layer over
   `useOverlayStore`, not a change to it: `useOverlaySequence({ ids, mode,
-  speedMs, loop, autoplay })` holds the index and transport and on every
+speedMs, loop, autoplay })` holds the index and transport and on every
   step merges into `activeIds` exactly the ids it owns, leaving every
   other overlay alone; `OverlayTransport` is its presentational face
   (prev / play-pause / next, a live "3 of 7" readout, optional speed and
@@ -738,7 +793,7 @@ the affected suites re-run after each merge. Round log:
 
 - **Pagination is a shared capability; the matrix pages instead of
   truncating (#6, R7.3).** Core gains a page descriptor, `PageWindow
-  { offset, size, total, totalExact }`, and the helpers `pageNodes`,
+{ offset, size, total, totalExact }`, and the helpers `pageNodes`,
   `pageCategories`, `pageItems`, `pageCount` and `pageIndex`, which cut
   a page in a stable code-unit id order or a caller comparator with id
   as the tie-break; offset form only, since the in-memory UGM has no
@@ -964,7 +1019,7 @@ this round: #41 (publishing is the maintainer's), #5, #6, #9, #12,
   the reporting host). `PathOptions` gains `directed` (follow edges
   source to target only; the union's backward walk is directed too) and
   `nodeFilter` (endpoints exempt). New `kShortestPaths(graph, s, t,
-  { k, ...PathOptions })` lists the k shortest simple paths as
+{ k, ...PathOptions })` lists the k shortest simple paths as
   `{ nodeIds, edgeIds }` in nondecreasing length: Yen's algorithm over
   unit-weight BFS, deterministic in the graph's edge order, `maxHops`
   bounding every spur search, parallel edges counted as distinct routes
@@ -1071,7 +1126,7 @@ this round: #41 (publishing is the maintainer's), #5, #6, #9, #12,
   served node and edge values alike, and edge color rows came from
   `scale.overrides` only, so a categorical edge scale without overrides
   painted the canvas while the legend said nothing. `sectionTitle(channel,
-  driver)` replaces the channel-word-plus-driver part of each heading
+driver)` replaces the channel-word-plus-driver part of each heading
   (default output unchanged; the size domain and ramp qualifiers stay
   appended because they describe the scale), `labelFor` receives the
   section channel as its second argument (one-argument functions keep
@@ -1160,7 +1215,7 @@ this round: #41 (publishing is the maintainer's), #5, #6, #9, #12,
   223 relations) overprinted same-layer labels until zoomed in; density
   caps, `text-max-width` and a minimum zoomed font size reduced but did
   not remove the overlap. The canvas now takes `labelCollision: "none"
-  | "hide" | "shorten"` ("none" is the default and the previous
+| "hide" | "shorten"` ("none" is the default and the previous
   behavior). After layout settles, after a node drop, on zoom end (a
   120 ms trailing debounce, since cytoscape has no zoom-end event), and
   on every selection or hover change, it measures each visible
@@ -1653,6 +1708,7 @@ for a maintainer ruling rather than landed.
   and an `NPM_TOKEN` prerequisite: a granular token has to select all
   packages in the org, because the three packages do not exist on the
   registry yet and a per-package token has nothing to point at.
+
 ## Fork line: GhostSystemsAI `work/post-rc007` (`@g3t` era). Entries below were never in an upstream release; the 2026-10-30 merge brought upstream 1.2.0 (above) into this line and renamed the scope to `@g3-toolkit`.
 
 ## 1.0.0-rc028: 2026-10-26 (git-gate refusal drops chained edits)
@@ -1681,8 +1737,6 @@ literal waitFor/findBy timeout to sit strictly below the budget of the
 enclosing test or hook. Fails on the pre-cd89cde Demo.test.tsx and on
 the pre-fix MbseShell/OntologyShell. Fixes gotcha
 findby-timeout-preempted-by-vitest-test-timeout (heal 98f9a6d9).
-
-
 
 ## 1.0.0-rc027: 2026-10-26 (Z-route arm-jog crossing fence)
 
@@ -2086,7 +2140,7 @@ accumulates here. GUI footer reflects the new RC number immediately via the
 
 - **The eleven documents in `specs/` are now a seven-member specl 1.0.0
   specification family, and `g3t-routing-001` has joined it.** They were
-  specl-*flavoured* before: real front matter, real annotation keys, and
+  specl-_flavoured_ before: real front matter, real annotation keys, and
   a hand-rolled Python linter approximating a toolchain they had never
   been through. Running the real one found that as-is they translated to
   **nothing**. The documents put their title at H1 and their sections at
@@ -2115,7 +2169,7 @@ accumulates here. GUI footer reflects the new RC number immediately via the
   or had a thematically distinct requirement set. `Investigator` and
   `Data Scientist` never appeared without `Analyst`; `MBSE Engineer` and
   routing's `Systems engineer` are one person. `Visually Impaired
-  Analyst` survived as its own persona because US7.1 is keyboard
+Analyst` survived as its own persona because US7.1 is keyboard
   navigation and audio summaries "without relying on the visual canvas",
   which is a different interaction model rather than a different domain.
 - **`00-overview.md`, `09-design-decisions.md` and `10-open-questions.md`

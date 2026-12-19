@@ -1,6 +1,6 @@
 {
   "name": "@g3-toolkit/core",
-  "version": "1.2.1-rc001",
+  "version": "1.2.1-rc002",
   "description": "Framework-agnostic graph data model, adapters, and algorithms for the g3-toolkit.",
   "type": "module",
   "module": "./dist/index.mjs",
@@ -41,6 +41,10 @@
     "./layout": {
       "types": "./dist/layout/index.d.ts",
       "import": "./dist/layout.mjs"
+    },
+    "./kosmeo": {
+      "types": "./dist/kosmeo/index.d.ts",
+      "import": "./dist/kosmeo.mjs"
     },
     "./algorithms": {
       "types": "./dist/algorithm-adapter/index.d.ts",
@@ -105,9 +109,18 @@
     "graphology-communities-louvain": "^2.0.2",
     "simple-statistics": "^7.8.9"
   },
+  "peerDependencies": {
+    "kosmeo": ">=0.4.0 <0.5.0"
+  },
+  "peerDependenciesMeta": {
+    "kosmeo": {
+      "optional": true
+    }
+  },
   "sideEffects": false,
   "devDependencies": {
     "@testing-library/react": "^16.3.2",
+    "kosmeo": "^0.4.0",
     "vitest": "^4.1.7"
   }
 }

@@ -3,8 +3,8 @@
 project = "g3-toolkit"
 copyright = "2026, g3-toolkit contributors"
 author = "g3-toolkit contributors"
-version = "1.2.1-rc001"
-release = "1.2.1-rc001"
+version = "1.2.1-rc002"
+release = "1.2.1-rc002"
 
 extensions = [
     "myst_parser",

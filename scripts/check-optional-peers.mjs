@@ -37,9 +37,13 @@ const packagesDir = join(root, "packages");
  * it, and that decision should show up in a diff.
  */
 const OPT_IN = {
+  "@g3-toolkit/core": {
+    kosmeo: ["./kosmeo"],
+  },
   "@g3-toolkit/react": {
     "vis-timeline": ["./timeline"],
     "vis-data": ["./timeline"],
+    kosmeo: ["./kosmeo"],
   },
 };
 

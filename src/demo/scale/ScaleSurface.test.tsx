@@ -102,6 +102,16 @@ describe("ScaleSurface", () => {
     cleanup();
   }, 30_000);
 
+  it("offers kosmeo beside fcose in the layout dropdown (A8 brief)", () => {
+    render(<ScaleSurface onBack={() => {}} />);
+    const values = Array.from(
+      (screen.getByLabelText("Layout") as HTMLSelectElement).options,
+    ).map((o) => o.value);
+    expect(values).toContain("force");
+    expect(values).toContain("kosmeo:classic");
+    expect(values).toContain("kosmeo:kosmeo");
+  });
+
   it("renders supernodes, not the 8,000-node graph", () => {
     render(<ScaleSurface onBack={() => {}} />);
     expect(screen.getByTestId("g3t-graph-toolbar")).toBeTruthy();

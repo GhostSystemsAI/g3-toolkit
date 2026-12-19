@@ -10,7 +10,8 @@
     "sourceMap": true,
     "types": ["node", "vite/client"],
     "paths": {
-      "@g3-toolkit/core": ["../core/src/index.ts"]
+      "@g3-toolkit/core": ["../core/src/index.ts"],
+      "@g3-toolkit/core/kosmeo": ["../core/src/kosmeo/index.ts"]
     },
     "emitDeclarationOnly": true
   },
