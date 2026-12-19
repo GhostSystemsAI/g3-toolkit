@@ -87,3 +87,86 @@ export interface KosmeoLayoutOptions {
    *  `layered`, `radial`, `balloon`, `circle`) refuse a number. */
   budget?: number | "auto";
 }
+
+/**
+ * The 3D name of each 2D preset, as kosmeo 0.4.0's `layoutName(name, 3)`
+ * gives it (a test checks the mirror against the installed package). A
+ * preset without its own 3D name keeps its 2D name in 3D.
+ */
+const NAME_3D_OF: Record<KosmeoPreset, string> = {
+  classic: "classic",
+  multilevel: "multilevel",
+  kosmeo: "kosmeo",
+  stress: "stress",
+  springs: "springs",
+  focus: "orbit",
+  grouped: "islands",
+  layered: "stack",
+  tree: "cone",
+  radial: "onion",
+  balloon: "bubble",
+  circle: "ball",
+};
+
+/** The 3D layout names of kosmeo 0.4.0, as `Options.preset` takes them
+ *  with `dimensions: 3`. */
+export const KOSMEO_PRESETS_3D = [
+  "classic",
+  "multilevel",
+  "kosmeo",
+  "stress",
+  "springs",
+  "orbit",
+  "islands",
+  "stack",
+  "cone",
+  "onion",
+  "bubble",
+  "ball",
+] as const;
+
+/** One of the 3D kosmeo layout names. */
+export type KosmeoPreset3D = (typeof KOSMEO_PRESETS_3D)[number];
+
+/**
+ * 3D layouts that can hold a pinned node. In 3D kosmeo 0.4.0 takes a
+ * warm start (`previous` plus the `pinned` mask) on `classic` AND
+ * `multilevel` (in 2D only `classic`); every other 3D layout throws
+ * `Unsupported`, and the 3D adapter refuses pins on those.
+ */
+export const KOSMEO_PINNABLE_PRESETS_3D: readonly KosmeoPreset3D[] = [
+  "classic",
+  "multilevel",
+];
+
+/**
+ * The 3D layout name of a preset given by its 2D or its 3D name
+ * (`"tree"` and `"cone"` both give `"cone"`). Throws for an unknown name.
+ */
+export function kosmeoName3D(name: string): KosmeoPreset3D {
+  if (isKosmeoPreset(name)) return NAME_3D_OF[name] as KosmeoPreset3D;
+  if ((KOSMEO_PRESETS_3D as readonly string[]).includes(name)) {
+    return name as KosmeoPreset3D;
+  }
+  throw new Error(
+    `unknown kosmeo preset "${name}"; expected a 2D name (${KOSMEO_PRESETS.join(", ")}) or a 3D name (${KOSMEO_PRESETS_3D.join(", ")})`,
+  );
+}
+
+/** The 2D preset whose 3D layout is `name3d` (`"cone"` gives `"tree"`). */
+export function kosmeoName2DOf(name3d: KosmeoPreset3D): KosmeoPreset {
+  for (const p of KOSMEO_PRESETS) if (NAME_3D_OF[p] === name3d) return p;
+  // Unreachable: every 3D name is the image of a 2D preset.
+  throw new Error(`unknown kosmeo 3D layout "${name3d}"`);
+}
+
+/** Constructor options of `KosmeoLayout3D` (`@g3-toolkit/core/kosmeo`). */
+export interface KosmeoLayout3DOptions {
+  /** The preset by its 2D name (`"tree"`) or its 3D name (`"cone"`);
+   *  `classic` when unset. Stored as the 3D name. */
+  preset?: KosmeoPreset | KosmeoPreset3D;
+  /** The seed; kosmeo's own default (7) when unset. */
+  seed?: number;
+  /** The work budget in kosmeo's units, or `"auto"` (the default). */
+  budget?: number | "auto";
+}

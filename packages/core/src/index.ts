@@ -238,6 +238,10 @@ export type {
   LayoutOptions,
   LayoutResult,
   Position,
+  Position3D,
+  LayoutOptions3D,
+  LayoutResult3D,
+  LayoutEngine3D,
 } from "./layout";
 export type { IncrementalLayoutOptions } from "./layout/incremental-layout";
 // PRF-003 brief 05a: channel router additive slice (off-by-default
