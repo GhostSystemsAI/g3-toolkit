@@ -15,6 +15,7 @@ import {
   loadKosmeoEntry,
 } from "./kosmeo-layout";
 import { KOSMEO_PRESETS, kosmeoEntryOf } from "./kosmeo-presets";
+import { entryOf } from "kosmeo/entries";
 import type { Position } from "./types";
 
 function ring(n: number, chords = true): UGM {
@@ -200,12 +201,9 @@ describe("KosmeoLayout (real kosmeo package)", () => {
     expect(typeof (await a).runLayout).toBe("function");
   });
 
-  it("the preset table mirrors the installed kosmeo/entries", async () => {
-    const entries = (await import("kosmeo/entries")) as {
-      entryOf: (name: string) => string;
-    };
+  it("the preset table mirrors the installed kosmeo/entries", () => {
     for (const preset of KOSMEO_PRESETS) {
-      expect(kosmeoEntryOf(preset)).toBe(entries.entryOf(preset));
+      expect(kosmeoEntryOf(preset)).toBe(entryOf(preset));
     }
   });
 });
