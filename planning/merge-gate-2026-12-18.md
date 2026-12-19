@@ -37,6 +37,15 @@ gitignored-archive wording (the post-rc007 side) all survive.
    settles one `computeMapLayout`, loading the engine before any
    render; full suite then clean 2 of 2. The engine is unchanged.
 
+4. lint again, on the v2 plan branch (2026-12-19): the first round's
+   commits were carried over from the v1 branch, and with them the
+   Binder version-intent file `.wake/version-intent/*.json`, which
+   `binder_version_intent` writes with its own JSON layout. Prettier
+   rejected it. Root cause is the glob: generator-owned files belong in
+   `.prettierignore` (as `api-surface.json` already is), so `.wake/`
+   was added there rather than reformatting tool output that the next
+   write would undo.
+
 ## Result
 
 `pnpm run gates` exits 0 on the plan branch.

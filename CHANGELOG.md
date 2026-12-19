@@ -22,6 +22,10 @@ sides). Record: planning/merge-gate-2026-12-18.md.
   ~40 the worker tore down while that import was in flight. The file
   now settles one layout in `beforeAll`, which loads the engine before
   any render. Reproduced in 2 of 2 full runs before, 0 of 2 after.
+- lint (re-run on the v2 plan branch, 2026-12-19): the Binder
+  version-intent JSON under `.wake/` is written by its generator and
+  failed `prettier --check`. `.wake/` is now in `.prettierignore`, the
+  same treatment as the other generator-owned JSON.
 
 ### 2026-10-30 (heal d455ee76: routing gauntlet immune to host load, v1.2.1-rc001)
 
