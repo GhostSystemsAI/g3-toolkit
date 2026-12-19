@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-2d2807e6-s2",
+ "summary": "no product change: npm-test red at 45bd0cd is wake merge_gate donor-symlink env defect; g3 suite re-verified green",
+ "bump": "patch"
+}
