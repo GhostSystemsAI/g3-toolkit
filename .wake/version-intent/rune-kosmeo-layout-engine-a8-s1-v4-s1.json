@@ -1,0 +1,5 @@
+{
+ "section": "rune-kosmeo-layout-engine-a8-s1-v4-s1",
+ "summary": "wait-budget fence gets its own timeout; merged main gate-green",
+ "bump": "patch"
+}

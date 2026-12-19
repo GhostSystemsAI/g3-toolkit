@@ -5,10 +5,24 @@
  * geometry is asserted in derive.test.ts; parity with the prototype is
  * a browser check (see the round log).
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { useSelectionStore, useThemeStore } from "@g3-toolkit/react";
 import { ExplorerShell } from "./ExplorerShell";
+import { computeMapLayout } from "./derive";
+import { SAMPLE_ARRANGEMENT, SAMPLE_TRACE } from "./model";
+
+// Every render's mount effect calls computeMapLayout, which lazy-imports
+// the structural layout engine. These tests are synchronous, so on a
+// loaded machine the file could finish and the worker tear down while
+// that import was still in flight (EnvironmentTeardownError, an
+// unhandled error that fails the whole run). Settling one layout here
+// loads the engine before any render, so each render's import resolves
+// from the module cache.
+beforeAll(async () => {
+  const layout = await computeMapLayout(SAMPLE_TRACE, SAMPLE_ARRANGEMENT);
+  expect(Object.keys(layout.slots).length).toBeGreaterThan(0);
+});
 
 afterEach(() => {
   cleanup();

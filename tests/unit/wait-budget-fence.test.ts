@@ -14,7 +14,10 @@ import ts from "typescript";
 // hook that awaits it (the render before the wait spends from the same
 // budget, so equal is dead too).
 const root = resolve(__dirname, "../..");
-// vitest defaults; vitest.config.ts sets neither.
+// Unannotated budgets: vitest's defaults. vitest.config.ts raised
+// testTimeout to 6000 on 2026-08-28; 5000 stays as the floor on purpose,
+// since a wait below 5000 is also below 6000, so the scan stays
+// conservative (it can over-report a 5000-5999 wait, never miss one).
 const DEFAULT_TEST_MS = 5_000;
 const DEFAULT_HOOK_MS = 10_000;
 const TESTS = new Set(["it", "test"]);
@@ -138,14 +141,24 @@ describe("waitFor/findBy budgets fit inside their test timeout", () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it("no test declares a wait budget its own timeout pre-empts", () => {
-    const dead = files.flatMap((f) =>
-      scanWaitBudgets(f, readFileSync(resolve(root, f), "utf8")),
-    );
-    expect(
-      dead.map((d) => `${d.file}:${d.line} wait ${d.wait} >= ${d.budget}`),
-    ).toEqual([]);
-  });
+  // Own budget, per vitest.config.ts ("the test gets its own timeout
+  // argument"): this parses every test file with the TS compiler, ~2 s
+  // on an idle box and 7-8 s in a full suite on a loaded host (load avg
+  // 70+ on 20 cores, 2026-12-19), past the global 6000 ms ceiling.
+  const SCAN_BUDGET_MS = 30_000;
+
+  it(
+    "no test declares a wait budget its own timeout pre-empts",
+    () => {
+      const dead = files.flatMap((f) =>
+        scanWaitBudgets(f, readFileSync(resolve(root, f), "utf8")),
+      );
+      expect(
+        dead.map((d) => `${d.file}:${d.line} wait ${d.wait} >= ${d.budget}`),
+      ).toEqual([]);
+    },
+    SCAN_BUDGET_MS,
+  );
 
   it("flags the original Demo.test.tsx shape and accepts its fix", () => {
     const bad = `const MS = 15_000;

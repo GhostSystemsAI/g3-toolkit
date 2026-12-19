@@ -1,0 +1,5 @@
+{
+ "section": "rune-kosmeo-layout-engine-a8-s1-v2-s1",
+ "summary": "Merge gate green on merged main: fence, prettier, explorer teardown race, .wake/ prettier-ignore",
+ "bump": "patch"
+}

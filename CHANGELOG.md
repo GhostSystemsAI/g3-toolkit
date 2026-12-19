@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### 2026-12-18 (merged main proven gate-green after four merges at `de7979b`)
+
+`pnpm run gates` was red on the merged tree in three places, none of
+them in the six files that conflicted in the last merge (those were
+checked for markers and dropped content; every resolution keeps both
+sides). Record: planning/merge-gate-2026-12-18.md.
+
+- lint: `src/demo/DemoLanding.test.tsx` carried a hand-resolved line
+  from merge `82c2aef` that Prettier rejects. Reformatted.
+- verify: merge `5a6e499` (2026-10-30) dropped the closing fence of the
+  `buildExport` example in `docs/wiring-guide.md`, so the snippet gate
+  compiled the following prose section as TypeScript. Fence restored;
+  `check-readme-snippets` passes 85 snippets.
+- test: every test passed, but the run failed on an unhandled
+  `EnvironmentTeardownError` from `ExplorerShell.test.tsx`. The shell's
+  mount effect calls `computeMapLayout`, whose `layoutStructural` lazy
+  imports the layout engine; the tests are synchronous, so at load avg
+  ~40 the worker tore down while that import was in flight. The file
+  now settles one layout in `beforeAll`, which loads the engine before
+  any render. Reproduced in 2 of 2 full runs before, 0 of 2 after.
+- lint (re-run on the v2 plan branch, 2026-12-19): the Binder
+  version-intent JSON under `.wake/` is written by its generator and
+  failed `prettier --check`. `.wake/` is now in `.prettierignore`, the
+  same treatment as the other generator-owned JSON.
+- test (v4 plan branch, 2026-12-19, host load avg 55-83 on 20 cores):
+  `tests/unit/wait-budget-fence.test.ts` parses every test file with
+  the TS compiler inside one `it`, about 2 s idle and 7-8 s in a loaded
+  full suite, so it hit the global 6000 ms `testTimeout`. It now has its
+  own 30 s budget, as vitest.config.ts prescribes for a test that needs
+  more. Its comment claiming the config sets no `testTimeout` was stale
+  and is corrected (the 5000 floor stays as the conservative default).
+  Other timing tests that failed only at full parallelism on the
+  overloaded host (BioShell, ScaleSurface, DagreLayout 500 ms,
+  style-engine budgets) varied run to run and passed in isolation;
+  they are recorded in the round log as host contention, not merge
+  damage.
+
 ### 2026-10-30 (heal d455ee76: routing gauntlet immune to host load, v1.2.1-rc001)
 
 - `src/demo/routing/scenarios.test.ts` flaked under load (fan-bus,

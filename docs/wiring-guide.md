@@ -2453,6 +2453,8 @@ const url = URL.createObjectURL(blob);
 // hand `url` to an <a download={some.filename}> or your upload path
 URL.revokeObjectURL(url);
 void all;
+```
+
 ### Derived properties carry their provenance
 
 `DerivedPropertyEngine` writes a computed value as a plain node
