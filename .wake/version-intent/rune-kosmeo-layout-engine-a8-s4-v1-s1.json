@@ -1,0 +1,5 @@
+{
+ "section": "rune-kosmeo-layout-engine-a8-s4-v1-s1",
+ "summary": "feat(core): KosmeoLayout3D and the Position3D/LayoutEngine3D contract beside the frozen 2D layout API",
+ "bump": "patch"
+}

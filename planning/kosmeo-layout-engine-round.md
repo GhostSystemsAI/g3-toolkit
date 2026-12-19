@@ -75,3 +75,22 @@ does.
   confirmed during the review.
 - Brief sections 3 to 5 (site refresh, 3D positions, Graph3DView) are
   separate plan items.
+
+## Section 4: 3D positions in core (2026-12-19)
+
+- Landed: `Position3D`, `LayoutOptions3D`, `LayoutResult3D`,
+  `LayoutEngine3D` in `packages/core/src/layout/types.ts`, beside the
+  frozen 2D types (untouched). `KosmeoLayout3D` in
+  `kosmeo-layout.ts`, exported only through `./kosmeo`.
+- Names verified against the installed kosmeo 0.4.0 (`presetNames()`
+  and `layoutName(name, 3)` per entry): focus/orbit, grouped/islands,
+  layered/stack, tree/cone, radial/onion, balloon/bubble, circle/ball;
+  classic, multilevel, kosmeo, stress and springs keep their names.
+- Measured: the 3D warm start (pins) works on classic and multilevel;
+  every other 3D layout throws `Unsupported`. In 2D multilevel throws,
+  so the pinnable sets differ by dimension.
+- Tests: `kosmeo-layout-3d.test.ts` (real package): determinism, pins
+  held exactly and by the engine, 2D name to 3D name, z not constant,
+  pin refusal, missing-package error, name-table mirror.
+- Gates run: typecheck, lint, verify (api surface and bundle ledger
+  updated deliberately). Section 5 (Graph3DView) consumes this.
