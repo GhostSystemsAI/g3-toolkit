@@ -44,6 +44,7 @@ const OPT_IN = {
     "vis-timeline": ["./timeline"],
     "vis-data": ["./timeline"],
     kosmeo: ["./kosmeo"],
+    three: ["./scene3d"],
   },
 };
 

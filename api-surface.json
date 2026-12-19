@@ -675,6 +675,19 @@
   "@g3-toolkit/react/kosmeo": [
     "registerKosmeoLayout"
   ],
+  "@g3-toolkit/react/scene3d": [
+    "DEFAULT_NODE_RADIUS",
+    "Graph3DView",
+    "buildIndex",
+    "cameraKeyOp",
+    "edgeSegments",
+    "instanceColors",
+    "instanceMatrices",
+    "labelIds",
+    "nodeSetKey",
+    "pickToNodeId",
+    "refitDecision"
+  ],
   "@g3-toolkit/charts": [
     "LinkedChart"
   ]

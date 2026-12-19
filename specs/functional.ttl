@@ -294,6 +294,24 @@ spec:R1.18 a specl:Requirement ;
     specl:acceptanceCriterion "Given the «Block»/part fixture with two titled compartments and a boundary port, when the structural layout runs, then rows stack zero-gap in declared order at one shared width inside their container, the container height equals the header strip plus the sum of row heights, and the port lies on its declared boundary side." ;
     specl:acceptanceCriterion "Given the resulting geometry document applied to the canvas, when a compartment row is clicked, then exactly that row is selected and the Detail Inspector shows its source element." .
 
+spec:R1.19 a specl:Requirement ;
+    specl:partOf <https://w3id.org/g3t/spec/functional> ;
+    dct:title "The toolkit SHOULD provide a 3D graph view, drawn by the toolkit itself on an…" ;
+    dct:description "The toolkit SHOULD provide a 3D graph view, drawn by the toolkit itself on an optional peer renderer behind an opt-in package entry, that keeps the three integration channels: picking a node writes the exported selection store and the view highlights the store's selection (so selection is shared with the 2D views and the table in both directions), node colour resolves through the same VisualAttributes and theme tokens the 2D adapters use, and the camera follows the same-graph rule (a same node-id set holds camera and positions; only a different node-id set or an explicit fit, focus or layout op refits). The view MUST be keyboard-operable and labelled, and its documentation MUST name the table view as the accessible twin. ADDED 2026-12-19 by owner direction (Jake A11)." ;
+    prov:wasDerivedFrom spec:source-7f93c576 ;
+    specl:sourceLine "211"^^xsd:integer ;
+    specl:implementationStatus "implemented" ;
+    specl:verifiedBy spec:test-d6b31c76 ;
+    specl:verifiedBy spec:test-922d3547 ;
+    specl:priority "SHOULD" ;
+    specl:role <https://w3id.org/g3t/spec/g3t#PER1> ;
+    specl:role <https://w3id.org/g3t/spec/g3t#PER2> ;
+    specl:rationale "Owner direction (Jake A11, 2026-12-19). kosmeo lays graphs out in 3D; a renderer the toolkit owns, rather than a third-party view, is what keeps selection, styling and the camera doctrine shared with the 2D views." ;
+    specl:constrains <https://w3id.org/g3t/components#Graph3DView> ;
+    specl:constrains spec:component-SelectionManager ;
+    specl:acceptanceCriterion "Given a UGM with 3D positions mounted in the 3D view, when a node is clicked, then the selection store holds exactly that node and a 2D view over the same ids highlights it." ;
+    specl:acceptanceCriterion "Given the 3D view showing a graph, when the theme, the spec or the selection changes on the same node-id set, then the camera and node positions are unchanged; when a graph with a different node-id set is mounted, then the camera refits." .
+
 spec:R2.1 a specl:Requirement ;
     specl:partOf <https://w3id.org/g3t/spec/functional> ;
     dct:title "The toolkit MUST provide a right-click context menu on every node in every view" ;
@@ -538,7 +556,7 @@ spec:US1.1 a specl:UserStory ;
     dct:title "As an intelligence analyst, I want to open a link-chart canvas seeded with a…" ;
     dct:description "As an intelligence analyst, I want to open a link-chart canvas seeded with a person-of-interest and progressively expand their network via right-click \"Show 1-degree neighbors,\" so that I can build an investigation without rendering the entire graph." ;
     prov:wasDerivedFrom spec:source-7f93c576 ;
-    specl:sourceLine "213"^^xsd:integer ;
+    specl:sourceLine "226"^^xsd:integer ;
     specl:role <https://w3id.org/g3t/spec/g3t#PER1> ;
     specl:benefit "I can explore a threat network incrementally without information overload" ;
     specl:implementationStatus "not-started" .
@@ -548,7 +566,7 @@ spec:US1.2 a specl:UserStory ;
     dct:title "As an MBSE engineer, I want to view a SysML containment hierarchy in a tree…" ;
     dct:description "As an MBSE engineer, I want to view a SysML containment hierarchy in a tree view and, for any selected component, see its interface dependencies in a linked canvas, so that I can trace failure propagation paths." ;
     prov:wasDerivedFrom spec:source-7f93c576 ;
-    specl:sourceLine "218"^^xsd:integer ;
+    specl:sourceLine "231"^^xsd:integer ;
     specl:role <https://w3id.org/g3t/spec/g3t#PER2> ;
     specl:benefit "I can identify single points of failure in system-of-systems architectures" ;
     specl:implementationStatus "not-started" .
@@ -558,7 +576,7 @@ spec:US1.3 a specl:UserStory ;
     dct:title "As an ontology engineer, I want to view the class hierarchy of my ontology, see…" ;
     dct:description "As an ontology engineer, I want to view the class hierarchy of my ontology, see SHACL shape constraints as overlays, and diff the current version against the previous release, so that I can validate schema changes before deployment." ;
     prov:wasDerivedFrom spec:source-7f93c576 ;
-    specl:sourceLine "223"^^xsd:integer ;
+    specl:sourceLine "236"^^xsd:integer ;
     specl:role <https://w3id.org/g3t/spec/g3t#PER3> ;
     specl:benefit "I can catch breaking changes before they affect downstream consumers" ;
     specl:implementationStatus "not-started" .
@@ -568,7 +586,7 @@ spec:US1.4 a specl:UserStory ;
     dct:title "As a fraud analyst, I want a workspace that combines a transaction-network…" ;
     dct:description "As a fraud analyst, I want a workspace that combines a transaction-network canvas with a timeline and a statistical panel showing anomaly scores, so that I can triage alerts by visual pattern and quantitative threshold simultaneously." ;
     prov:wasDerivedFrom spec:source-7f93c576 ;
-    specl:sourceLine "228"^^xsd:integer ;
+    specl:sourceLine "241"^^xsd:integer ;
     specl:role <https://w3id.org/g3t/spec/g3t#PER1> ;
     specl:benefit "I can reduce false positives by correlating graph structure with temporal and statistical signals" ;
     specl:implementationStatus "not-started" .
@@ -578,7 +596,7 @@ spec:US1.5 a specl:UserStory ;
     dct:title "As a data engineer, I want to see query results in a table and click any row to…" ;
     dct:description "As a data engineer, I want to see query results in a table and click any row to highlight the corresponding node in the canvas, so that I can verify that my SPARQL or Cypher query returns the expected subgraph." ;
     prov:wasDerivedFrom spec:source-7f93c576 ;
-    specl:sourceLine "233"^^xsd:integer ;
+    specl:sourceLine "246"^^xsd:integer ;
     specl:role <https://w3id.org/g3t/spec/g3t#PER5> ;
     specl:benefit "I can debug graph queries interactively" ;
     specl:implementationStatus "not-started" .
@@ -706,11 +724,17 @@ spec:test-5ec9f52b a specl:Test ;
 spec:test-87aa8644 a specl:Test ;
     dct:identifier "packages/react/src/views/matrix/matrix-acceptance.test.tsx" .
 
+spec:test-922d3547 a specl:Test ;
+    dct:identifier "packages/react/src/scene3d/Graph3DView.test.tsx" .
+
 spec:test-9f69456c a specl:Test ;
     dct:identifier "packages/core/src/shacl/shacl-report.test.ts" .
 
 spec:test-bb93499d a specl:Test ;
     dct:identifier "packages/react/src/views/query/gap-analysis.test.tsx" .
+
+spec:test-d6b31c76 a specl:Test ;
+    dct:identifier "packages/react/src/scene3d/scene3d-model.test.ts" .
 
 spec:test-fb4ac475 a specl:Test ;
     dct:identifier "packages/core/src/layout/structural.test.ts" .

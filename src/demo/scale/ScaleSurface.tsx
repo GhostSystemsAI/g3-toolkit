@@ -43,6 +43,7 @@ import { CapabilityBubble } from "../components/CapabilityCallout";
 import { usePrefersReducedMotion } from "../components/usePrefersReducedMotion";
 import { publishCanvas } from "../testing/e2e-hooks";
 import { generateScaleGraph, SCALE_SEED } from "./generate";
+import { Scale3D } from "./Scale3D";
 import {
   useRoutingControls,
   RoutingControlStrip,
@@ -325,6 +326,9 @@ export function ScaleSurface({ onBack }: { onBack: () => void }) {
   // Well below the maxEdges=2000 cap in every layout; scoped to the
   // clusters view (the raw drill graph exceeds it and would bypass).
   const [bundleOn, setBundleOn] = useState(false);
+  // Jake A11: 2D/3D toggle. 3D draws the FULL member graph through
+  // Graph3DView (lazy; three and kosmeo load only on the flip).
+  const [dim, setDim] = useState<"2d" | "3d">("2d");
   const {
     routeMode,
     setRouteMode,
@@ -518,6 +522,33 @@ export function ScaleSurface({ onBack }: { onBack: () => void }) {
             by its dominant member type and its most-connected member.
           </div>
           <div style={{ padding: "6px 12px 0" }}>
+            <button
+              type="button"
+              data-testid="scale-dim-toggle"
+              aria-pressed={dim === "3d"}
+              onClick={() => setDim((d) => (d === "2d" ? "3d" : "2d"))}
+              style={{
+                font: "inherit",
+                fontSize: 11,
+                padding: "3px 10px",
+                border: "1px solid #7ee081",
+                borderRadius: 4,
+                background:
+                  dim === "3d" ? "rgba(126,224,129,0.18)" : "transparent",
+                color: "inherit",
+                cursor: "pointer",
+              }}
+            >
+              {dim === "3d"
+                ? "View: 3D (full graph)"
+                : "View: 2D (switch to 3D)"}
+            </button>
+            <div style={{ fontSize: 10, opacity: 0.55, marginTop: 3 }}>
+              3D draws all {totalNodes.toLocaleString()} member nodes with
+              kosmeo 3D layouts; selection is shared with the 2D views.
+            </div>
+          </div>
+          <div style={{ padding: "6px 12px 0" }}>
             <RoutingControlStrip
               idPrefix="scale"
               routeMode={routeMode}
@@ -660,103 +691,114 @@ export function ScaleSurface({ onBack }: { onBack: () => void }) {
           />
         </aside>
         <main style={{ flex: "1 1 auto", position: "relative", minWidth: 0 }}>
-          <div
-            style={{
-              position: "absolute",
-              top: 6,
-              left: 6,
-              right: 6,
-              zIndex: 5,
-            }}
-          >
-            <GraphToolbar ugm={canvasUgm} core={core} layouts={SCALE_LAYOUTS} />
-          </div>
-          <CytoscapeCanvas
-            ugm={canvasUgm}
-            encodingSpec={spec}
-            stylesheet={[
-              // Brief 11: render the auto-collapse count badge
-              // ("N nodes · M links") under every supernode. Scoped
-              // to node[_badge] so the data-mapper only sees
-              // elements that have the field (avoids Cytoscape's
-              // per-frame missing-field warning storm — see the
-              // canvas doctrine in CLAUDE.md). Only clusters view
-              // carries _badge; the drill view has none, so nothing
-              // matches and the rule is inert.
-              {
-                selector: "node[_badge]",
-                style: {
-                  label: "data(_badge)",
-                  "text-valign": "bottom",
-                  "text-margin-y": 6,
-                  "font-size": 10,
-                  color: "#cbd5e1",
-                  "text-outline-width": 2,
-                  "text-outline-color": "#0f172a",
-                },
-              },
-              ...(edgeLabels
-                ? []
-                : [{ selector: "edge", style: { label: "" } }]),
-            ]}
-            layoutOptions={layoutOptions}
-            layout={cachedPositions ? "preset" : undefined}
-            routeEdges={routeEdgesConfig}
-            routeRefreshSignal={routeRefreshSignal}
-            relayoutSignal={relayoutSignal}
-            edgeClickIsolate
-            onReady={(c) => {
-              markReady(view.kind);
-              setCore(c);
-              publishCanvas("scale")?.(c);
-              const label = view.kind;
-              const key = viewKey;
-              // Name EVERY layout that runs on this instance: the
-              // second paste's "settled fired but the layout kept
-              // going" means a layout ran that no marker attributed;
-              // if one starts after preset, this log convicts it.
-              (
-                c as unknown as {
-                  on: (ev: string, fn: (e: unknown) => void) => void;
-                }
-              ).on("layoutstart", (e) => {
-                const name =
+          {dim === "3d" ? (
+            <Scale3D ugm={model.full} />
+          ) : (
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  top: 6,
+                  left: 6,
+                  right: 6,
+                  zIndex: 5,
+                }}
+              >
+                <GraphToolbar
+                  ugm={canvasUgm}
+                  core={core}
+                  layouts={SCALE_LAYOUTS}
+                />
+              </div>
+              <CytoscapeCanvas
+                ugm={canvasUgm}
+                encodingSpec={spec}
+                stylesheet={[
+                  // Brief 11: render the auto-collapse count badge
+                  // ("N nodes · M links") under every supernode. Scoped
+                  // to node[_badge] so the data-mapper only sees
+                  // elements that have the field (avoids Cytoscape's
+                  // per-frame missing-field warning storm — see the
+                  // canvas doctrine in CLAUDE.md). Only clusters view
+                  // carries _badge; the drill view has none, so nothing
+                  // matches and the rule is inert.
+                  {
+                    selector: "node[_badge]",
+                    style: {
+                      label: "data(_badge)",
+                      "text-valign": "bottom",
+                      "text-margin-y": 6,
+                      "font-size": 10,
+                      color: "#cbd5e1",
+                      "text-outline-width": 2,
+                      "text-outline-color": "#0f172a",
+                    },
+                  },
+                  ...(edgeLabels
+                    ? []
+                    : [{ selector: "edge", style: { label: "" } }]),
+                ]}
+                layoutOptions={layoutOptions}
+                layout={cachedPositions ? "preset" : undefined}
+                routeEdges={routeEdgesConfig}
+                routeRefreshSignal={routeRefreshSignal}
+                relayoutSignal={relayoutSignal}
+                edgeClickIsolate
+                onReady={(c) => {
+                  markReady(view.kind);
+                  setCore(c);
+                  publishCanvas("scale")?.(c);
+                  const label = view.kind;
+                  const key = viewKey;
+                  // Name EVERY layout that runs on this instance: the
+                  // second paste's "settled fired but the layout kept
+                  // going" means a layout ran that no marker attributed;
+                  // if one starts after preset, this log convicts it.
                   (
-                    e as {
-                      layout?: { options?: { name?: string } };
+                    c as unknown as {
+                      on: (ev: string, fn: (e: unknown) => void) => void;
                     }
-                  ).layout?.options?.name ?? "?";
-                markPhase(label, `layoutstart(${name})`);
-              });
-              const settle = () => {
-                requestAnimationFrame(() =>
-                  requestAnimationFrame(() =>
-                    markPhase(label, "settled(idle)", true),
-                  ),
-                );
-              };
-              if (cachedPositions) {
-                // The canvas forces fit:false for preset layouts
-                // (structural camera policy); fit here instead.
-                c.fit(undefined, 50);
-                markPhase(label, "preset-applied");
-                settle();
-                return;
-              }
-              c.one("layoutstop", () => {
-                markPhase(label, "layoutstop");
-                const positions: Record<string, { x: number; y: number }> = {};
-                c.nodes().forEach((n) => {
-                  const pt = n.position();
-                  positions[n.id()] = { x: pt.x, y: pt.y };
-                });
-                POS_CACHE.set(key, positions);
-                settle();
-              });
-            }}
-            animate={!reducedMotion}
-            menuManager={menuManager}
-          />
+                  ).on("layoutstart", (e) => {
+                    const name =
+                      (
+                        e as {
+                          layout?: { options?: { name?: string } };
+                        }
+                      ).layout?.options?.name ?? "?";
+                    markPhase(label, `layoutstart(${name})`);
+                  });
+                  const settle = () => {
+                    requestAnimationFrame(() =>
+                      requestAnimationFrame(() =>
+                        markPhase(label, "settled(idle)", true),
+                      ),
+                    );
+                  };
+                  if (cachedPositions) {
+                    // The canvas forces fit:false for preset layouts
+                    // (structural camera policy); fit here instead.
+                    c.fit(undefined, 50);
+                    markPhase(label, "preset-applied");
+                    settle();
+                    return;
+                  }
+                  c.one("layoutstop", () => {
+                    markPhase(label, "layoutstop");
+                    const positions: Record<string, { x: number; y: number }> =
+                      {};
+                    c.nodes().forEach((n) => {
+                      const pt = n.position();
+                      positions[n.id()] = { x: pt.x, y: pt.y };
+                    });
+                    POS_CACHE.set(key, positions);
+                    settle();
+                  });
+                }}
+                animate={!reducedMotion}
+                menuManager={menuManager}
+              />
+            </>
+          )}
         </main>
       </div>
     </SurfaceFrame>

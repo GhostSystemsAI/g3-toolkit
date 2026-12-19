@@ -621,7 +621,16 @@ const BUDGETS = {
   // chunk, and the opt-in dist/kosmeo.mjs (0.5 KB, registerKosmeoLayout).
   // No kosmeo bytes: kosmeo/cytoscape and the engine entries are
   // optional-peer imports reachable only from ./kosmeo. Headroom 2.7 KB.
-  react: 478 * 1024,
+  // 478 -> 495 KB, 2026-12-19 (Jake A11: Graph3DView, the toolkit's own
+  // 3D renderer). Measured 492.2 KB, +16.9 KB, ALL of it the new opt-in
+  // dist/scene3d.mjs (17.3 KB): the pure 3D model (instance matrices,
+  // colour resolution, orbit camera, keyboard map, label set), the
+  // three.js renderer adapter and the Graph3DView component. three
+  // itself is an OPTIONAL peer and contributes ZERO bytes (bare import
+  // kept external; check-optional-peers confines it to ./scene3d), and
+  // no byte reaches the main `.` or `./views` entries: a host that never
+  // imports ./scene3d downloads none of it. Headroom 2.8 KB.
+  react: 495 * 1024,
   // ACT activity shapes (2026-08-20): 398 -> 399 KB. Measured 398.1 KB.
   // First-party react growth: nodeShapeElement in structural-svg-view.tsx
   // now draws six UML activity glyphs (diamond/ellipse/initial/final/fork

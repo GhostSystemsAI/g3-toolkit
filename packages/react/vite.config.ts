@@ -89,6 +89,9 @@ export default defineConfig({
         // Opt-in like timeline: the only entry that may import the
         // optional peer `kosmeo` (scripts/check-optional-peers.mjs).
         kosmeo: resolve(__dirname, "src/kosmeo/index.ts"),
+        // Opt-in like timeline: the only entry that may import the
+        // optional peer `three` (Graph3DView).
+        scene3d: resolve(__dirname, "src/scene3d/index.ts"),
       },
       // ESM-ONLY as of 2026-08-16. The `cjs` format and
       // the `require` conditions went together. Reasons, in order of

@@ -1,0 +1,5 @@
+{
+ "section": "rune-kosmeo-layout-engine-a8-s5-v1-s1",
+ "summary": "feat(react): Graph3DView, g3 own 3D renderer on three.js in the opt-in ./scene3d entry; Scale shell 2D/3D toggle; spec R1.19",
+ "bump": "patch"
+}

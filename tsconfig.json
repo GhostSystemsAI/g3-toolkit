@@ -18,6 +18,7 @@
       "@g3-toolkit/core/kosmeo": ["./packages/core/src/kosmeo/index.ts"],
       "@g3-toolkit/react": ["./packages/react/src/index.ts"],
       "@g3-toolkit/react/kosmeo": ["./packages/react/src/kosmeo/index.ts"],
+      "@g3-toolkit/react/scene3d": ["./packages/react/src/scene3d/index.ts"],
       "@g3-toolkit/charts": ["./packages/charts/src/index.ts"]
     },
     "ignoreDeprecations": "6.0"

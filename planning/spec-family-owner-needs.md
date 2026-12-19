@@ -293,6 +293,7 @@ that the members are actually decoupled.
 
 | # | Item | Ruling | When |
 |---|---|---|---|
+| S18 | R1.19, the 3D graph view | Added by owner direction (Jake A11, 2026-12-19) to the functional member (`specs/01-functional-views.md`), `implementation: implemented`, verified by the `packages/react/src/scene3d` tests. Not a family-structure change; recorded here so the new requirement is not mistaken for a migration artifact | 2026-12-19 |
 | S15 | N6, `PER3` and `PER4` kept separate | Approved. A knowledge engineer has tasks an ontology engineer does not, and that distinction drives which graph analytics and visualizations each needs to do their job. Folded into the persona descriptions in `specs/g3t/spec.md` | 2026-08-20 |
 | S16 | N7, routing `refines: g3t` | Ratified | 2026-08-20 |
 | S17 | N8, `PER12` Assistive Technology User | Approved; the persona set is 12 | 2026-08-20 |

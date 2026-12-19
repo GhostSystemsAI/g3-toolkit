@@ -82,6 +82,18 @@ vi.mock("@g3-toolkit/react", async (importOriginal) => {
   };
 });
 
+// Graph3DView is mounted with three's renderer stubbed: jsdom has no
+// WebGL. The view's own logic is tested in packages/react/src/scene3d.
+vi.mock("@g3-toolkit/react/scene3d", () => ({
+  Graph3DView: (props: { ugm: UGM; layout?: { preset?: string } }) => (
+    <div
+      data-testid="graph3d-stub"
+      data-nodes={props.ugm.getNodeIds().length}
+      data-preset={props.layout?.preset}
+    />
+  ),
+}));
+
 import { ScaleSurface } from "./ScaleSurface";
 import { COMMUNITIES, COMMUNITY_SIZE } from "./generate";
 import { useSelectionStore } from "@g3-toolkit/react";
@@ -275,6 +287,30 @@ describe("ScaleSurface", () => {
       .find((b) => (b.textContent ?? "").includes("cluster around"));
     fireEvent.click(drillRow as HTMLElement);
     expect(screen.queryByTestId("scale-bundle-toggle")).toBeNull();
+  });
+
+  it("2D/3D toggle mounts Graph3DView on the full graph with the kosmeo 3D presets (Jake A11)", async () => {
+    render(<ScaleSurface onBack={() => {}} />);
+    expect(screen.queryByTestId("scale-3d")).toBeNull();
+    fireEvent.click(screen.getByTestId("scale-dim-toggle"));
+    const stub = await screen.findByTestId("graph3d-stub");
+    expect(stub.getAttribute("data-nodes")).toBe(
+      String(COMMUNITIES * COMMUNITY_SIZE),
+    );
+    const presets = Array.from(
+      (screen.getByTestId("scale-3d-preset") as HTMLSelectElement).options,
+    ).map((o) => o.value);
+    expect(presets).toContain("cone");
+    expect(presets).toContain("onion");
+    fireEvent.change(screen.getByTestId("scale-3d-preset"), {
+      target: { value: "cone" },
+    });
+    expect(
+      (await screen.findByTestId("graph3d-stub")).getAttribute("data-preset"),
+    ).toBe("cone");
+    fireEvent.click(screen.getByTestId("scale-dim-toggle"));
+    expect(screen.queryByTestId("scale-3d")).toBeNull();
+    expect(screen.getByTestId("g3t-graph-toolbar")).toBeTruthy();
   });
 
   it("refresh-routes / re-layout buttons bump their signal props; edge isolate is on", () => {

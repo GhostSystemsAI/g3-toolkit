@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### 2026-12-19 (Graph3DView, g3's own 3D renderer, Jake A11, v1.2.1-rc003)
+
+- react: NEW opt-in subpath `@g3-toolkit/react/scene3d` (ESM only,
+  `dist/scene3d.mjs`) with `Graph3DView` on three.js. `three` is an
+  OPTIONAL peer (`>=0.160.0`), never bundled, and never reached from
+  `.` or `./views` (check-optional-peers).
+- Input: the UGM plus `positions: Map<string, Position3D>` or
+  `layout: {engine: "kosmeo", preset, seed}` (kosmeo loads lazily) or
+  any `LayoutEngine3D`. Colour from `resolved` VisualAttributes (the
+  svg/canvas2d adapter contract), else the live theme palette; size
+  from `sizes`.
+- Scale: one instanced mesh for nodes, one line-segments geometry for
+  edges, labels only for hovered, selected and near-camera nodes.
+- Selection through the exported `useSelectionStore` in both
+  directions; `onNodeClick`, `onNodeHover`, `onBackgroundClick`;
+  imperative `fit()` and `focus(id)`.
+- Camera doctrine in 3D: same node-id set holds camera and positions;
+  refit only on a different node-id set or an explicit op. Keyboard
+  orbit/pan/zoom/fit, aria label, reduced motion disables tweens. Not
+  screen-reader navigable; the table view is the accessible twin.
+- Demo: 2D/3D toggle in the Scale shell with the kosmeo 3D presets.
+- Spec R1.19 (functional), wiring-guide section and executable twin,
+  api-surface.json and the react bundle ledger (478 to 495 KB,
+  measured 492.2, all of it `scene3d.mjs`).
+
 ### 2026-12-19 (3D positions in core, A8 brief section 4)
 
 The 3D layout contract lands BESIDE the frozen 2D one; `Position`,

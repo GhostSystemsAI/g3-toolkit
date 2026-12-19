@@ -94,3 +94,49 @@ does.
   pin refusal, missing-package error, name-table mirror.
 - Gates run: typecheck, lint, verify (api surface and bundle ledger
   updated deliberately). Section 5 (Graph3DView) consumes this.
+
+## Section 5: Graph3DView, g3's own 3D renderer (Jake A11, 2026-12-19)
+
+- Landed: `@g3-toolkit/react/scene3d` (ESM only, `dist/scene3d.mjs`),
+  `three` an OPTIONAL peer (`peerDependenciesMeta`), confined to that
+  entry by `check-optional-peers.mjs` (`three: ["./scene3d"]`).
+  `Graph3DView` (UGM input, the same as `CytoscapeCanvas`, because
+  its node-id set is already the same-graph key there), `positions`
+  or `layout: {engine: "kosmeo", preset, seed}` (or any
+  `LayoutEngine3D`), `resolved` VisualAttributes (the svg/canvas2d
+  adapter contract) with the live theme palette as fallback.
+- Drawing: one `InstancedMesh` for all nodes (80-triangle sphere,
+  20-triangle icosahedron from 4,000 nodes), one `LineSegments` for
+  all edges, render on demand, DOM labels only for hovered, selected
+  and the N nearest nodes.
+- Channels: click (raycast) writes `useSelectionStore`, hover writes
+  its hover slot, the view restyles from both; `onNodeClick`,
+  `onNodeHover`, `onBackgroundClick`. Note: CytoscapeCanvas itself
+  has no props by those names (it exposes `onReady` and the store);
+  the names follow the brief.
+- Camera (D15): pure orbit model in `scene3d-model.ts`; same node-id
+  set holds camera and positions through theme, spec, selection,
+  hover and new positions; refit on first mount, a different node-id
+  set, `fit()`, `focus(id)` or a layout change. Keyboard: arrows
+  orbit, Shift+arrows pan, +/- zoom, f fits. Reduced motion: no
+  camera tweens.
+- Demo: Scale shell 2D/3D toggle; 3D draws all 8,000 member nodes
+  with a kosmeo 3D preset selector (the twelve 3D names). No new
+  landing card.
+- Spec: R1.19 in the functional member, implemented, verified by the
+  scene3d tests; recorded as S18 in planning/spec-family-owner-needs.md.
+- Measured (headless Chromium, SwiftShader software GL, no GPU on the
+  worker host; 120 keyboard-orbit frames): 20,000 nodes / 60,766
+  edges, render submit p50 2.7 ms, p95 11 ms; frame interval p50
+  527 ms (software rasterization). 8,000 nodes / 24,327 edges: submit
+  p50 0.9 ms, interval p50 186 ms. kosmeo 3D classic layout 2.3 s at
+  20k. The coarse mesh cut the 20k interval from 1,354 ms. GPU frame
+  time is NOT measured; the shell shows the live measured frame time.
+  The Scale shell's graph is 8,000 nodes, not the 20,000 the brief
+  states; the 20k figure is from a scratch harness with the same
+  generator.
+
+### Open
+
+- Rendered output, interactivity on real hardware and the GPU frame
+  time await Zach's review in the Scale shell 3D toggle.

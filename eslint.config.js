@@ -24,6 +24,10 @@ export default tseslint.config(
       "storybook-static/",
       "coverage/",
       ".verify-snippets/",
+      // The specl venv scripts/check_specs.py provisions when specl is
+      // not on PATH (gitignored, vendored pip code; its emscripten
+      // worker .js failed `eslint .` on the first gates run after it).
+      ".tools/",
       ".bio-route-probe*.mjs",
       // Materialized conda environment: vendored code by any measure,
       // and ~700 lint errors when present. .prettierignore already had
