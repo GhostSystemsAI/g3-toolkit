@@ -1,0 +1,5 @@
+{
+ "section": "s1",
+ "summary": "check_specs.py self-provisions specl 1.0.0 into a repo-local venv so gates:spec runs where specl is not on PATH",
+ "bump": "patch"
+}
