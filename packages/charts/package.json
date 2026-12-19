@@ -1,6 +1,6 @@
 {
   "name": "@g3-toolkit/charts",
-  "version": "1.2.1-rc002",
+  "version": "1.2.1-rc003",
   "description": "Linked statistical charts (bar, scatter, line, pie) backed by ECharts. Consumes @g3-toolkit/core data pipelines and integrates with @g3-toolkit/react components.",
   "type": "module",
   "module": "./dist/index.mjs",

@@ -1,5 +1,5 @@
 /**
- * Graph3DView: g3's own 3D graph renderer, on three.js (the optional
+ * Graph3DView (R1.19): g3's own 3D graph renderer, on three.js (the optional
  * peer `three`, opt-in through `@g3-toolkit/react/scene3d`).
  *
  * It keeps the toolkit's three integration channels:

@@ -208,6 +208,19 @@ Holonic `project_to_lpg()` (P6) is irrelevant to the view layer.
   - acceptance: Given the «Block»/part fixture with two titled compartments and a boundary port, when the structural layout runs, then rows stack zero-gap in declared order at one shared width inside their container, the container height equals the header strip plus the sum of row heights, and the port lies on its declared boundary side.
   - acceptance: Given the resulting geometry document applied to the canvas, when a compartment row is clicked, then exactly that row is selected and the Detail Inspector shows its source element.
 
+- R1.19 The toolkit SHOULD provide a 3D graph view, drawn by the toolkit itself on an optional peer renderer behind an opt-in package entry, that keeps the three integration channels: picking a node writes the exported selection store and the view highlights the store's selection (so selection is shared with the 2D views and the table in both directions), node colour resolves through the same VisualAttributes and theme tokens the 2D adapters use, and the camera follows the same-graph rule (a same node-id set holds camera and positions; only a different node-id set or an explicit fit, focus or layout op refits). The view MUST be keyboard-operable and labelled, and its documentation MUST name the table view as the accessible twin. ADDED 2026-12-19 by owner direction (Jake A11).
+  - implementation: implemented
+  - verifiedBy: packages/react/src/scene3d/scene3d-model.test.ts
+  - verifiedBy: packages/react/src/scene3d/Graph3DView.test.tsx
+  - priority: SHOULD
+  - role: g3t:PER1
+  - role: g3t:PER2
+  - rationale: Owner direction (Jake A11, 2026-12-19). kosmeo lays graphs out in 3D; a renderer the toolkit owns, rather than a third-party view, is what keeps selection, styling and the camera doctrine shared with the 2D views.
+  - constrains: https://w3id.org/g3t/components#Graph3DView
+  - constrains: SelectionManager
+  - acceptance: Given a UGM with 3D positions mounted in the 3D view, when a node is clicked, then the selection store holds exactly that node and a 2D view over the same ids highlights it.
+  - acceptance: Given the 3D view showing a graph, when the theme, the spec or the selection changes on the same node-id set, then the camera and node positions are unchanged; when a graph with a different node-id set is mounted, then the camera refits.
+
 # User Stories
 
 - US1.1 As an intelligence analyst, I want to open a link-chart canvas seeded with a person-of-interest and progressively expand their network via right-click "Show 1-degree neighbors," so that I can build an investigation without rendering the entire graph.

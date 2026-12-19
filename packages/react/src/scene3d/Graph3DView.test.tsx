@@ -2,7 +2,8 @@
  * Graph3DView mounted with the renderer stubbed (jsdom has no WebGL):
  * the selection store round trip, the callbacks, the camera hold on a
  * same-graph change, the refit on a different graph and on fit(), the
- * keyboard camera and the aria label. Rendered output awaits review in
+ * keyboard camera and the aria label. Verifies R1.19 (3D view on the
+ * shared selection store and the same-graph camera rule). Rendered output awaits review in
  * the Scale shell's 3D toggle.
  */
 import { createRef } from "react";
