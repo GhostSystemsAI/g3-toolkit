@@ -129,7 +129,8 @@ describe("KosmeoLayout3D (real kosmeo package)", () => {
   });
 
   it("rejects with the missing-package error when kosmeo is absent", async () => {
-    const missing = () => Promise.reject(new Error("Cannot find package 'kosmeo'"));
+    const missing = () =>
+      Promise.reject(new Error("Cannot find package 'kosmeo'"));
     const err = await new KosmeoLayout3D({ importer: missing })
       .compute(ring(5))
       .catch((e: unknown) => e);

@@ -161,7 +161,14 @@ const BUDGETS = {
   // bytes here; only a host importing @g3-toolkit/core/kosmeo loads the
   // 2.8 KB, and the root-barrel consumer-cost scenario is unchanged in
   // kind (it gains only the preset table). Headroom 2.3 KB.
-  core: 249 * 1024,
+  // 249 -> 252 KB, 2026-12-19 (A8 s4 brief: 3D positions in core).
+  // Measured 249.6 KB (+2.9). The growth is KosmeoLayout3D in the
+  // opt-in dist/kosmeo.mjs (the 3D twin of KosmeoLayout: dimensions 3,
+  // three floats per node, 3D pins) plus the 3D name table, the 3D
+  // pinnable set and kosmeoName3D in the shared preset chunk. The new
+  // Position3D/LayoutEngine3D contract is type-only (zero bytes). kosmeo
+  // stays an optional peer at zero bytes. Headroom 2.4 KB.
+  core: 252 * 1024,
   // Core ledger:
   // - 169.0 -> 209 KB, 2026-08-17 (MERGE of ai-agent-guide into
   //   fable-updates). Measured 206.3 KB.

@@ -224,7 +224,9 @@
     "HierarchyLayout",
     "IncrementalLayout",
     "KOSMEO_PINNABLE_PRESETS",
+    "KOSMEO_PINNABLE_PRESETS_3D",
     "KOSMEO_PRESETS",
+    "KOSMEO_PRESETS_3D",
     "applyIncrementalLayout",
     "buildStructuralElkGraph",
     "capturePositions",
@@ -233,16 +235,21 @@
     "isChainEdgeId",
     "isKosmeoPreset",
     "kosmeoEntryOf",
+    "kosmeoName3D",
     "layoutStructural",
     "routeStructuralEdges"
   ],
   "@g3-toolkit/core/kosmeo": [
     "KOSMEO_MISSING_MESSAGE",
     "KOSMEO_PINNABLE_PRESETS",
+    "KOSMEO_PINNABLE_PRESETS_3D",
     "KOSMEO_PRESETS",
+    "KOSMEO_PRESETS_3D",
     "KosmeoLayout",
+    "KosmeoLayout3D",
     "isKosmeoPreset",
     "kosmeoEntryOf",
+    "kosmeoName3D",
     "loadKosmeoEntry"
   ],
   "@g3-toolkit/core/algorithms": [
