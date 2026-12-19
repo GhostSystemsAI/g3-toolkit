@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { LEDGERS, runLedgers } from "../../scripts/check-budgets.mjs";
+import { parseDemoArgs } from "../../scripts/build-playground.mjs";
 
 // Fence for heal 627ca85d: `gates:spec` invoked bare `python`, which is
 // absent on hosts that ship only python3 (the forge worker pools among
@@ -58,6 +59,43 @@ describe("package scripts", () => {
     expect(cmd).toBeDefined();
     const base = cmd?.match(/--base[=\s]+(\S+)/)?.[1];
     expect(base).toBe("./");
+  });
+
+  // Fence for project-fix 352c68db: pnpm forwards the literal `--` of
+  // `pnpm run docs:demo -- --outDir=<dir>`, and a bare `vite build`
+  // treated everything after it as positionals, so the scratch outDir was
+  // ignored and docs-out/playground was overwritten. The script must
+  // route through the wrapper, and the caller's outDir must win.
+  it("docs:demo honours a caller --outDir forwarded after --", () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(root, "package.json"), "utf8"),
+    ) as {
+      scripts: Record<string, string>;
+    };
+    const [runner, script, ...defaults] = (pkg.scripts["docs:demo"] ?? "")
+      .trim()
+      .split(/\s+/);
+    expect([runner, script]).toEqual(["node", "scripts/build-playground.mjs"]);
+    expect(parseDemoArgs(defaults)).toEqual({
+      base: "./",
+      outDir: "docs-out/playground",
+      emptyOutDir: true,
+    });
+    for (const tail of [
+      ["--", "--outDir=/scratch/pg"],
+      ["--", "--outDir", "/scratch/pg"],
+      ["--outDir=/scratch/pg"],
+    ]) {
+      expect(parseDemoArgs([...defaults, ...tail])).toEqual({
+        base: "./",
+        outDir: "/scratch/pg",
+        emptyOutDir: true,
+      });
+    }
+    expect(() => parseDemoArgs([...defaults, "--", "--outdir=x"])).toThrow(
+      /unknown argument/,
+    );
+    expect(() => parseDemoArgs(["--outDir"])).toThrow(/needs a value/);
   });
 
   // A worktree that links node_modules to a main checkout gets a symlink,
