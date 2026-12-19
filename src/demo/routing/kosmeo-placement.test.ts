@@ -10,6 +10,7 @@ import type {
 } from "@g3-toolkit/core";
 import { DEFAULT_ROUTING_SCENARIO, ROUTING_SCENARIOS } from "./scenarios";
 import { gradeRoutes } from "./quality";
+import { KOSMEO_PRESETS } from "@g3-toolkit/core/kosmeo";
 import {
   placeWithKosmeo,
   removeOverlaps,
@@ -71,7 +72,6 @@ describe("placeWithKosmeo", () => {
   it("default scenario at M: no box overlaps, every edge routed, zero violations, for every preset", async () => {
     const input = sc.build("M");
     const tpl = await template(input, sc.direction);
-    const { KOSMEO_PRESETS } = await import("@g3-toolkit/core/kosmeo");
     for (const preset of KOSMEO_PRESETS) {
       const g = await placeWithKosmeo(input, tpl, preset, 7, {
         direction: sc.direction,
