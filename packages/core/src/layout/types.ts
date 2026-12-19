@@ -44,3 +44,33 @@ export interface LayoutEngine {
    */
   compute(ugm: UGM, options?: LayoutOptions): Promise<LayoutResult>;
 }
+
+/** 3D position for a node (the 3D layout contract, beside the frozen 2D one). */
+export interface Position3D {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Options common to 3D layout engines. */
+export interface LayoutOptions3D {
+  /** Nodes whose positions are fixed. The engine must not move them. */
+  pinned?: Map<string, Position3D>;
+}
+
+/** Result of a 3D layout computation. */
+export type LayoutResult3D = Map<string, Position3D>;
+
+/**
+ * Interface that 3D layout engines implement. Same contract as
+ * LayoutEngine, one dimension up: stateless, and pinned nodes appear in
+ * the result at their pinned positions.
+ */
+export interface LayoutEngine3D {
+  /** Human-readable name for the UI. */
+  readonly name: string;
+  /** Short identifier (e.g., "kosmeo-3d"). */
+  readonly id: string;
+  /** Compute 3D positions for all nodes in the UGM. */
+  compute(ugm: UGM, options?: LayoutOptions3D): Promise<LayoutResult3D>;
+}

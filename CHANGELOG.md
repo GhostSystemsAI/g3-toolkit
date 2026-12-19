@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### 2026-12-19 (3D positions in core, A8 brief section 4)
+
+The 3D layout contract lands BESIDE the frozen 2D one; `Position`,
+`LayoutOptions`, `LayoutEngine` and `LayoutResult` are unchanged.
+
+- core types (root and `./layout`): `Position3D {x, y, z}`,
+  `LayoutOptions3D` (`pinned: Map<string, Position3D>`),
+  `LayoutResult3D` and `LayoutEngine3D` (`compute(ugm, options)` to
+  `Promise<Map<string, Position3D>>`). Type-only, zero bytes.
+- core `./kosmeo`: `KosmeoLayout3D` (`LayoutEngine3D`, id `kosmeo-3d`),
+  same lazy per-entry `import()`, same missing-package error, `seed`
+  and `budget`; the preset is given by its 2D name (`tree`) or its 3D
+  name (`cone`) and stored as the 3D one. Runs kosmeo with
+  `dimensions: 3`.
+- Pins hold in 3D as in 2D (`previous` start positions plus the
+  `pinned` mask, caller's exact numbers reported). Measured against
+  kosmeo 0.4.0: in 3D a warm start is accepted by `classic` AND
+  `multilevel` (2D: `classic` only), so `KOSMEO_PINNABLE_PRESETS_3D` is
+  that pair and pins on any other 3D layout are refused.
+- `./layout` and `./kosmeo`: `KOSMEO_PRESETS_3D`,
+  `KOSMEO_PINNABLE_PRESETS_3D`, `kosmeoName3D`; a test mirrors the 3D
+  name table against the installed package's `layoutName` and
+  `entryOf`. api-surface.json and the core bundle ledger (249 to 252
+  KB, measured 249.6) updated deliberately. core stays React-free and
+  three-free.
+
 ### 2026-12-19 (kosmeo as an opt-in layout engine, A8 brief section 2, v1.2.1-rc002)
 
 kosmeo 0.4.0 (npm, Apache-2.0, WebAssembly with a JS fallback) joins as

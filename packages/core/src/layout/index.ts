@@ -9,13 +9,18 @@ export { G3tLayeredLayout } from "./g3t-ugm-layout";
 export {
   KOSMEO_PRESETS,
   KOSMEO_PINNABLE_PRESETS,
+  KOSMEO_PRESETS_3D,
+  KOSMEO_PINNABLE_PRESETS_3D,
   isKosmeoPreset,
   kosmeoEntryOf,
+  kosmeoName3D,
 } from "./kosmeo-presets";
 export type {
   KosmeoPreset,
+  KosmeoPreset3D,
   KosmeoEntry,
   KosmeoLayoutOptions,
+  KosmeoLayout3DOptions,
 } from "./kosmeo-presets";
 // RTE-011 (LR-15): the pure edge router, exported so views can
 // re-route live during drags against an offset geometry.
@@ -52,6 +57,10 @@ export type {
   LayoutResult,
   Position,
   LayoutOptions,
+  Position3D,
+  LayoutOptions3D,
+  LayoutResult3D,
+  LayoutEngine3D,
 } from "./types";
 
 // F2: Incremental layout

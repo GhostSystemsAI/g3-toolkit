@@ -13,13 +13,25 @@
  */
 
 import type { UGM } from "../ugm";
-import type { LayoutEngine, LayoutOptions, LayoutResult } from "./types";
+import type {
+  LayoutEngine,
+  LayoutEngine3D,
+  LayoutOptions,
+  LayoutOptions3D,
+  LayoutResult,
+  LayoutResult3D,
+} from "./types";
 import {
   KOSMEO_PINNABLE_PRESETS,
+  KOSMEO_PINNABLE_PRESETS_3D,
   kosmeoEntryOf,
+  kosmeoName2DOf,
+  kosmeoName3D,
   type KosmeoEntry,
+  type KosmeoLayout3DOptions,
   type KosmeoLayoutOptions,
   type KosmeoPreset,
+  type KosmeoPreset3D,
 } from "./kosmeo-presets";
 
 /** The slice of a kosmeo engine entry the adapters use. Typed here
@@ -42,6 +54,7 @@ interface KosmeoEngineOptions {
   budget?: unknown;
   previous?: Float32Array | null;
   pinned?: Uint8Array | null;
+  dimensions?: number | null;
   free?: () => void;
 }
 
@@ -188,6 +201,116 @@ export class KosmeoLayout implements LayoutEngine {
     // exact numbers so the LayoutEngine contract (pins appear at their
     // pinned positions) holds to the bit.
     for (const [id, pos] of pins) result.set(id, { x: pos.x, y: pos.y });
+    return result;
+  }
+}
+
+/**
+ * KosmeoLayout3D: the same optional kosmeo engine behind the 3D layout
+ * contract (`LayoutEngine3D`). kosmeo draws 3D when given a 3D layout
+ * name (`"cone"` for `"tree"`) and `dimensions: 3`, and returns three
+ * floats per node. The preset is taken by its 2D or its 3D name and
+ * stored as the 3D one; the engine entry loaded is the one that draws
+ * the 2D preset of that layout (the same entry in 0.4.0). Pins hold as
+ * in 2D: start positions in `previous` plus the `pinned` mask, on the
+ * layouts that take a warm start in 3D (KOSMEO_PINNABLE_PRESETS_3D).
+ */
+export class KosmeoLayout3D implements LayoutEngine3D {
+  readonly name = "kosmeo 3D";
+  readonly id = "kosmeo-3d";
+  readonly preset: KosmeoPreset3D;
+  private readonly seed: number | undefined;
+  private readonly budget: number | "auto" | undefined;
+  private readonly importer:
+    | ((entry: KosmeoEntry) => Promise<unknown>)
+    | undefined;
+
+  constructor(
+    options: KosmeoLayout3DOptions & {
+      /** @internal test seam, as on KosmeoLayout. */
+      importer?: (entry: KosmeoEntry) => Promise<unknown>;
+    } = {},
+  ) {
+    // Validates eagerly: an unknown name throws here.
+    this.preset = kosmeoName3D(options.preset ?? "classic");
+    this.seed = options.seed;
+    this.budget = options.budget;
+    this.importer = options.importer;
+  }
+
+  async compute(ugm: UGM, options?: LayoutOptions3D): Promise<LayoutResult3D> {
+    const ids = ugm.getNodeIds();
+    const index = new Map<string, number>();
+    ids.forEach((id, i) => index.set(id, i));
+
+    const pins = [...(options?.pinned ?? new Map())].filter(([id]) =>
+      index.has(id),
+    );
+    if (pins.length > 0 && !KOSMEO_PINNABLE_PRESETS_3D.includes(this.preset)) {
+      throw new Error(
+        `kosmeo 3D layout "${this.preset}" cannot hold pinned nodes (only ${KOSMEO_PINNABLE_PRESETS_3D.join(", ")} can); refusing rather than moving them`,
+      );
+    }
+
+    const result: LayoutResult3D = new Map();
+    if (ids.length === 0) return result;
+
+    const flat: number[] = [];
+    ugm.forEachEdge((_edgeId, _attrs, source, target) => {
+      const s = index.get(source);
+      const t = index.get(target);
+      if (s === undefined || t === undefined || s === t) return;
+      flat.push(s, t);
+    });
+
+    const mod = await loadKosmeoEntry(
+      kosmeoName2DOf(this.preset),
+      this.importer,
+    );
+    const engineOptions = new mod.Options();
+    try {
+      engineOptions.preset = this.preset;
+      engineOptions.dimensions = 3;
+      if (this.seed !== undefined) engineOptions.seed = this.seed;
+      if (this.budget !== undefined) engineOptions.budget = this.budget;
+      if (pins.length > 0) {
+        const previous = new Float32Array(ids.length * 3).fill(NaN);
+        const mask = new Uint8Array(ids.length);
+        for (const [id, pos] of pins) {
+          const i = index.get(id) as number;
+          previous[3 * i] = pos.x;
+          previous[3 * i + 1] = pos.y;
+          previous[3 * i + 2] = pos.z;
+          mask[i] = 1;
+        }
+        engineOptions.previous = previous;
+        engineOptions.pinned = mask;
+      }
+      const run = await mod.runLayout(
+        ids.length,
+        new Uint32Array(flat),
+        engineOptions,
+        { frames: false },
+      );
+      try {
+        const p = run.positions;
+        ids.forEach((id, i) => {
+          result.set(id, {
+            x: p[3 * i] ?? 0,
+            y: p[3 * i + 1] ?? 0,
+            z: p[3 * i + 2] ?? 0,
+          });
+        });
+      } finally {
+        run.free?.();
+      }
+    } finally {
+      engineOptions.free?.();
+    }
+    // Report the caller's exact pin numbers (kosmeo holds them at Float32).
+    for (const [id, pos] of pins) {
+      result.set(id, { x: pos.x, y: pos.y, z: pos.z });
+    }
     return result;
   }
 }
