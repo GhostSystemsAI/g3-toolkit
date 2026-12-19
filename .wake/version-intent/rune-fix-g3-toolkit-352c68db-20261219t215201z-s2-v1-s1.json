@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-g3-toolkit-352c68db-20261219t215201z-s2-v1-s1",
+ "summary": "docs:demo honours a caller --outDir forwarded after -- (build-playground wrapper)",
+ "bump": "patch"
+}

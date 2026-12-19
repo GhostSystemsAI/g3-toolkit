@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 2026-12-19 (docs:demo honours a scratch outDir, fix 352c68db)
+
+- build: `pnpm run docs:demo -- --outDir=<dir>` ignored `<dir>` and
+  overwrote `docs-out/playground`. pnpm forwards the literal `--`, and
+  vite's argv parser treats every token after it as a positional.
+  `docs:demo` now runs `scripts/build-playground.mjs`, which drops bare
+  `--` tokens, lets the last option win, rejects unknown flags, and
+  calls vite's build API. Defaults (`--base=./`, `docs-out/playground`,
+  `--emptyOutDir`) are unchanged. Fenced in
+  `tests/unit/package-scripts.test.ts`.
+
 ### 2026-12-19 (Routing Lab placement engines, Jake A26)
 
 - demo: the Routing Lab ENGINE row gains a "Placement engine" selector:
