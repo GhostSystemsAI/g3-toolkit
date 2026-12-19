@@ -135,6 +135,9 @@ importers:
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
+      kosmeo:
+        specifier: ^0.4.0
+        version: 0.4.0
       playwright:
         specifier: ^1.60.0
         version: 1.61.1
@@ -277,6 +280,9 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      kosmeo:
+        specifier: ^0.4.0
+        version: 0.4.0
       vitest:
         specifier: ^4.1.7
         version: 4.1.7(@types/node@25.9.1)(@vitest/browser-playwright@4.1.7)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1)(vite@8.1.5(@types/node@25.9.1)(esbuild@0.28.1)(yaml@2.9.0))
@@ -329,6 +335,9 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      kosmeo:
+        specifier: ^0.4.0
+        version: 0.4.0
       vitest:
         specifier: ^4.1.7
         version: 4.1.7(@types/node@25.9.1)(@vitest/browser-playwright@4.1.7)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1)(vite@8.1.5(@types/node@25.9.1)(esbuild@0.28.1)(yaml@2.9.0))
@@ -2492,6 +2501,9 @@ packages:
 
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
+
+  kosmeo@0.4.0:
+    resolution: {integrity: sha512-pnn1gwnT4rB1ZgTniy5K3JB9wfwdtasLxVKGAfYX308yBdLiSBll93RgAE0qVeJTC0MlznSLp1sPTvY2BfvKOA==}
 
   ky@1.14.3:
     resolution: {integrity: sha512-9zy9lkjac+TR1c2tG+mkNSVlyOpInnWdSMiue4F+kq8TwJSgv6o8jhLRg8Ho6SnZ9wOYUq/yozts9qQCfk7bIw==}
@@ -5371,6 +5383,8 @@ snapshots:
   keyv@4.5.4:
     dependencies:
       json-buffer: 3.0.1
+
+  kosmeo@0.4.0: {}
 
   ky@1.14.3: {}
 

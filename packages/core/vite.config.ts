@@ -20,6 +20,7 @@ const external = externalsFromPackageJson(resolve(__dirname, "package.json"));
  *   dist/shacl.mjs                ← ./shacl
  *   dist/diff.mjs                 ← ./diff
  *   dist/layout.mjs               ← ./layout
+ *   dist/kosmeo.mjs               ← ./kosmeo (opt-in, optional peer kosmeo)
  *   dist/algorithms.mjs           ← ./algorithms (source dir name: algorithm-adapter)
  */
 
@@ -43,6 +44,9 @@ export default defineConfig({
         shacl: resolve(__dirname, "src/shacl/index.ts"),
         diff: resolve(__dirname, "src/diff/index.ts"),
         layout: resolve(__dirname, "src/layout/index.ts"),
+        // Opt-in: the only entry that may import the optional peer
+        // `kosmeo` (scripts/check-optional-peers.mjs).
+        kosmeo: resolve(__dirname, "src/kosmeo/index.ts"),
         algorithms: resolve(__dirname, "src/algorithm-adapter/index.ts"),
         // Added in P3.2 reclassification (formerly part of @g3-toolkit/react)
         "undo-redo": resolve(__dirname, "src/undo-redo/index.ts"),
