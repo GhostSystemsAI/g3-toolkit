@@ -35,6 +35,15 @@ Open decisions for the owner are tracked in
 planning/spec-family-owner-needs.md; the round record is
 planning/spec-family-round-log.md.
 
+**3D view (2026-12-19, Jake A11).** `Graph3DView` on three.js in the
+opt-in `@g3-toolkit/react/scene3d` entry (`three` an optional peer,
+like `kosmeo`), spec R1.19. It keeps the three channels (selection
+store both ways, callbacks, UGM input), the adapters' colour
+resolution and the same-graph camera rule in 3D. Reached in the Scale
+shell's 2D/3D toggle; rendered output and the GPU frame time await
+Zach's review (only software-GL timings were measured; see
+planning/kosmeo-layout-engine-round.md, Section 5).
+
 The library remains feature-stable at 1.0.0 (package.json is the
 authority). The cinematic flagship demo was RETIRED per maintainer
 ruling: the four dev-server shells replaced it, and every public API it
@@ -269,6 +278,9 @@ domain stories (Provenance Auditor, MBSE Satellite Workbench, Supply
 Chain Digital Thread, Biomedical Knowledge Graph) and eight capability
 surfaces (Analytics Dashboard, Scale, Style Lab, Model Explorer, Routing Lab, RDF 1.2
 Hyperarcs, Legibility Lab, Ontology Workbench).
+The Scale shell carries a 2D/3D toggle: 3D draws the full member
+graph through `Graph3DView` (`@g3-toolkit/react/scene3d`) with the
+kosmeo 3D presets; it is a toggle, not a landing card.
 Two are environment-gated there: Scale is hidden in DEV and Style Lab
 is shown only in DEV, so the deployed page shows eleven and `pnpm run dev`
 shows eleven different ones. `SHELL_MAP` in src/demo/Demo.tsx holds
