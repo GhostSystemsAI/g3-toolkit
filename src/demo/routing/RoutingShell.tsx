@@ -31,10 +31,23 @@
  * home on the force canvas in the Scale surface, where the nodes are
  * point-like and the edges are long and roughly parallel. Do not
  * re-add it here without revisiting that.
+ *
+ * PLACEMENT ENGINES ARE SELECTABLE (A26, 2026-12-19). The "Placement
+ * engine" control swaps the engine that places the boxes: `g3t
+ * layered` (the default, byte-identical to before) or any of the
+ * kosmeo 2D presets. kosmeo places the TOP-LEVEL boxes over the
+ * layered geometry as a template (sizes, compartments, ports), and
+ * g3's own router draws every edge with this Lab's routing knobs
+ * (kosmeo-placement.ts), so the quality panel compares engines on the
+ * same scenario. kosmeo loads by dynamic import on first selection;
+ * a load or placement failure is shown in the canvas and the Lab
+ * falls back to `g3t layered`. Under kosmeo the layered-only controls
+ * are disabled and Re-layout advances the kosmeo seed.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StructuralSvgView, useStructuralLayout } from "@g3-toolkit/react";
 import type { StructuralSvgViewProps } from "@g3-toolkit/react";
+import type { KosmeoPreset } from "@g3-toolkit/core/kosmeo";
 import type {
   StructuralGeometry,
   StructuralGraphInput,
@@ -137,6 +150,35 @@ const EFFORTS = {
 type Effort = keyof typeof EFFORTS;
 
 type Placement = "brandes-koepf" | "median";
+
+/** Placement engines (A26): the built-in layered engine, then every
+ *  kosmeo 2D preset (all twelve produce a usable routed placement on
+ *  every scenario; planning/routing-lab-kosmeo-engines.md has the
+ *  measured route quality per preset). Listed here rather than read
+ *  from KOSMEO_PRESETS so the shell does not load the kosmeo adapter
+ *  until one is selected; a test checks the two lists agree. */
+export type PlacementEngine = "g3t" | KosmeoPreset;
+export const PLACEMENT_ENGINES: ReadonlyArray<{
+  id: PlacementEngine;
+  label: string;
+}> = [
+  { id: "g3t", label: "g3t layered" },
+  { id: "layered", label: "kosmeo: layered" },
+  { id: "tree", label: "kosmeo: tree" },
+  { id: "stress", label: "kosmeo: stress" },
+  { id: "classic", label: "kosmeo: classic" },
+  { id: "kosmeo", label: "kosmeo: energy" },
+  { id: "radial", label: "kosmeo: radial" },
+  { id: "multilevel", label: "kosmeo: multilevel" },
+  { id: "springs", label: "kosmeo: springs" },
+  { id: "focus", label: "kosmeo: focus" },
+  { id: "grouped", label: "kosmeo: grouped" },
+  { id: "balloon", label: "kosmeo: balloon" },
+  { id: "circle", label: "kosmeo: circle" },
+];
+
+/** kosmeo's own default seed; Re-layout under kosmeo adds one. */
+const KOSMEO_SEED = 7;
 type Layering = "network-simplex" | "coffman-graham" | "tight-tree";
 
 /** Categorical palette for per-edge coloring (A9: same-gray edges made
@@ -278,6 +320,19 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
   const [placement, setPlacement] = useState<Placement>("brandes-koepf");
   const [layering, setLayering] = useState<Layering>("network-simplex");
   const [effort, setEffort] = useState<Effort>("default");
+  // A26: the engine that places the boxes. "g3t" is today's layered
+  // pass; anything else is a kosmeo preset over the layered template.
+  const [engine, setEngine] = useState<PlacementEngine>("g3t");
+  const kosmeoPreset: KosmeoPreset | null = engine === "g3t" ? null : engine;
+  const [kosmeoSeed, setKosmeoSeed] = useState(KOSMEO_SEED);
+  const [kosmeoScene, setKosmeoScene] = useState<{
+    key: string;
+    input: StructuralGraphInput;
+    geometry: StructuralGeometry;
+  } | null>(null);
+  // A failed kosmeo load or placement: shown in the canvas area while
+  // the Lab falls back to the layered engine (never a blank canvas).
+  const [kosmeoError, setKosmeoError] = useState<string | null>(null);
   const [bendPreset, setBendPreset] = useState<BendPenaltyPreset>("default");
   const [colorMode, setColorMode] = useState<ColorMode>("rainbow");
   // A9 (owner: "line crossovers are hard to tail"): a clicked edge
@@ -316,6 +371,7 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
     // scene lays out with the byte-identical default pass first; the
     // reviewer starts from the same baseline every scenario.
     setOrderRestarts(undefined);
+    setKosmeoSeed(KOSMEO_SEED);
   }
   const dir = direction === "auto" ? scenario.direction : direction;
   const options: Omit<StructuralLayoutOptions, "sketch"> = useMemo(
@@ -359,10 +415,12 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
     ],
   );
 
-  const { structural: scene } = useStructuralLayout(input, options);
-  publishScene("routing", scene);
+  // The layered scene. Under a kosmeo engine it is the TEMPLATE the
+  // placement reuses for box sizes, compartments and port offsets.
+  const { structural: layeredScene } = useStructuralLayout(input, options);
   // The routing subset of `options`, so a node drag re-routes with
-  // the knobs the layout used (nudge in particular).
+  // the knobs the layout used (nudge in particular). A kosmeo
+  // placement is routed with exactly these too.
   const dragRouteOptions = useMemo(
     () => ({
       nudge: options.nudge ?? false,
@@ -375,6 +433,77 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
     }),
     [options],
   );
+
+  const kosmeoKey =
+    kosmeoPreset === null
+      ? null
+      : JSON.stringify([
+          kosmeoPreset,
+          kosmeoSeed,
+          dir,
+          LAYER_GAPS[layerGap],
+          routeEdges,
+          dragRouteOptions,
+          String(options.longEdgeNear),
+        ]);
+  useEffect(() => {
+    if (kosmeoPreset === null || kosmeoKey === null) return;
+    if (layeredScene === null) return;
+    let cancelled = false;
+    const template = layeredScene;
+    // Dynamic import: kosmeo (and its adapter) load only when a kosmeo
+    // engine is first selected, as in the Scale shell.
+    import("./kosmeo-placement")
+      .then((m) =>
+        m.placeWithKosmeo(
+          template.input,
+          template.geometry,
+          kosmeoPreset,
+          kosmeoSeed,
+          {
+            direction: dir,
+            clearance: LAYER_GAPS[layerGap],
+            routeEdges,
+            route: dragRouteOptions,
+          },
+        ),
+      )
+      .then((geometry) => {
+        if (cancelled) return;
+        setKosmeoError(null);
+        setKosmeoScene({ key: kosmeoKey, input: template.input, geometry });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setKosmeoError(`kosmeo (${kosmeoPreset}) failed: ${msg}`);
+        setEngine("g3t");
+      });
+    return () => {
+      cancelled = true;
+    };
+    // kosmeoKey carries every placement input but the template.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kosmeoKey, layeredScene]);
+
+  // The scene on screen: the layered one, or the kosmeo placement once
+  // it is ready for the current inputs (null while it computes).
+  const scene = useMemo(
+    () =>
+      kosmeoPreset === null
+        ? layeredScene
+        : kosmeoScene !== null &&
+            kosmeoScene.key === kosmeoKey &&
+            kosmeoScene.input === layeredScene?.input
+          ? { input: kosmeoScene.input, geometry: kosmeoScene.geometry }
+          : null,
+    [kosmeoPreset, layeredScene, kosmeoScene, kosmeoKey],
+  );
+  publishScene("routing", scene);
+  const layeredOnly =
+    kosmeoPreset === null
+      ? undefined
+      : "Read only by the g3t layered engine; a kosmeo engine places the boxes.";
 
   const quality: RouteQuality | null = useMemo(
     () => (scene ? gradeRoutes(scene.input, scene.geometry) : null),
@@ -448,11 +577,17 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
           className="rlab-back"
           data-testid="rlab-relayout"
           onClick={() =>
-            setOrderRestarts((r) =>
-              Math.min(RELAYOUT_CAP, (r ?? 1) + RELAYOUT_STEP),
-            )
+            kosmeoPreset !== null
+              ? setKosmeoSeed((sd) => sd + 1)
+              : setOrderRestarts((r) =>
+                  Math.min(RELAYOUT_CAP, (r ?? 1) + RELAYOUT_STEP),
+                )
           }
-          title="Add more seeded initial-order candidates and keep the arrangement with the lowest crossing count."
+          title={
+            kosmeoPreset !== null
+              ? `Advance the kosmeo seed (now ${kosmeoSeed}) and place again.`
+              : "Add more seeded initial-order candidates and keep the arrangement with the lowest crossing count."
+          }
         >
           Re-layout
         </button>
@@ -561,6 +696,24 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
           </div>
           <div className="rlab-toolbar rlab-toolbar-engine">
             <span className="rlab-toolbar-tag rlab-mono">ENGINE</span>
+            <span title="The engine that places the boxes. g3t layered is the built-in layered pass; a kosmeo preset places the top-level boxes over the layered geometry (sizes, ports) and g3's router draws every edge with the knobs on this row, so the quality panel compares engines on the same scenario.">
+              <label htmlFor="rlab-engine">Placement engine</label>
+              <select
+                id="rlab-engine"
+                data-testid="rlab-engine-select"
+                value={engine}
+                onChange={(e) => {
+                  setKosmeoError(null);
+                  setEngine(e.target.value as PlacementEngine);
+                }}
+              >
+                {PLACEMENT_ENGINES.map((en) => (
+                  <option key={en.id} value={en.id}>
+                    {en.label}
+                  </option>
+                ))}
+              </select>
+            </span>
             <span>
               <label htmlFor="rlab-nudge">Nudge</label>
               <input
@@ -656,6 +809,8 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
               <select
                 id="rlab-placement"
                 data-testid="rlab-placement-select"
+                disabled={layeredOnly !== undefined}
+                title={layeredOnly}
                 value={placement}
                 onChange={(e) => setPlacement(e.target.value as Placement)}
               >
@@ -668,6 +823,8 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
               <select
                 id="rlab-layering"
                 data-testid="rlab-layering-select"
+                disabled={layeredOnly !== undefined}
+                title={layeredOnly}
                 value={layering}
                 onChange={(e) => setLayering(e.target.value as Layering)}
               >
@@ -681,6 +838,8 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
               <select
                 id="rlab-effort"
                 data-testid="rlab-effort-select"
+                disabled={layeredOnly !== undefined}
+                title={layeredOnly}
                 value={effort}
                 onChange={(e) => setEffort(e.target.value as Effort)}
               >
@@ -691,6 +850,20 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
             </span>
           </div>
           <div className="rlab-canvas-host">
+            {kosmeoError !== null && (
+              <div
+                className="rlab-empty"
+                role="alert"
+                data-testid="rlab-engine-error"
+                style={{
+                  position: "absolute",
+                  inset: "8px auto auto 8px",
+                  zIndex: 2,
+                }}
+              >
+                {kosmeoError}. Showing g3t layered instead.
+              </div>
+            )}
             {scene ? (
               <SizedStructuralSvg
                 scene={scene}
@@ -700,7 +873,9 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
               />
             ) : (
               <div className="rlab-empty">
-                Laying out {scenario.title}
+                {kosmeoPreset !== null ? "Placing" : "Laying out"}{" "}
+                {scenario.title}
+                {kosmeoPreset !== null ? ` with kosmeo: ${kosmeoPreset}` : ""}
                 {"…"}
               </div>
             )}
@@ -801,6 +976,10 @@ export function RoutingShell({ onBack }: { onBack: () => void }) {
                 mechanism: "layoutStructural",
                 anchor: "lay-out-a-structural-uml-style-view",
                 how: "lays out each stress graph and emits obstacle-aware edge routes.",
+              },
+              {
+                mechanism: "KosmeoLayout + routeStructuralEdges",
+                how: "placement engines are selectable: a kosmeo preset places the boxes and g3's router draws the edges, graded by the same panel.",
               },
               {
                 mechanism: "StructuralSvgView",

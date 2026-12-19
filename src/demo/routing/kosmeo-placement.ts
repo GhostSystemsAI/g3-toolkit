@@ -98,7 +98,9 @@ function median(xs: number[]): number {
   if (xs.length === 0) return 0;
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 === 1 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
+  return s.length % 2 === 1
+    ? (s[m] as number)
+    : ((s[m - 1] as number) + (s[m] as number)) / 2;
 }
 
 /** Positive gap needed between a and b on each axis (negative = overlap
@@ -237,7 +239,9 @@ export async function placeWithKosmeo(
 
   // 2. Scale: the median edge spans a typical box plus the clearance.
   const tg = (id: string) => template.nodes[id] as StructuralNodeGeometry;
-  const typical = median(tops.map((id) => Math.max(tg(id).width, tg(id).height)));
+  const typical = median(
+    tops.map((id) => Math.max(tg(id).width, tg(id).height)),
+  );
   const pt = (id: string) => points.get(id) ?? { x: 0, y: 0 };
   let lengths = pairs.map(([s, t]) =>
     Math.hypot(pt(s).x - pt(t).x, pt(s).y - pt(t).y),
