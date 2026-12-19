@@ -60,6 +60,8 @@ export interface Scene3DRenderer {
 }
 
 export const FOV_DEG = 50;
+/** Node count from which spheres drop to the coarse mesh. */
+export const LARGE_SCENE = 4000;
 
 export function createThreeRenderer(
   canvas: HTMLCanvasElement,
@@ -67,7 +69,11 @@ export function createThreeRenderer(
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV_DEG, 1, 0.1, 1e7);
-  const sphere = new IcosahedronGeometry(1, 1);
+  // Two levels of detail: 80 triangles per node for small scenes,
+  // 20 (a plain icosahedron) at LARGE_SCENE nodes and up, where the
+  // triangle count, not the draw-call count, bounds the frame.
+  const sphereFine = new IcosahedronGeometry(1, 1);
+  const sphereCoarse = new IcosahedronGeometry(1, 0);
   const nodeMaterial = new MeshBasicMaterial({ color: 0xffffff });
   const edgeMaterial = new LineBasicMaterial({
     color: 0x94a3b8,
@@ -105,6 +111,7 @@ export function createThreeRenderer(
     setGraph(matrices, colors, segments) {
       disposeGraph();
       const count = matrices.length / 16;
+      const sphere = count >= LARGE_SCENE ? sphereCoarse : sphereFine;
       nodes = new InstancedMesh(sphere, nodeMaterial, count);
       nodes.instanceMatrix.array.set(matrices);
       nodes.instanceMatrix.needsUpdate = true;
@@ -152,7 +159,8 @@ export function createThreeRenderer(
     },
     dispose() {
       disposeGraph();
-      sphere.dispose();
+      sphereFine.dispose();
+      sphereCoarse.dispose();
       nodeMaterial.dispose();
       edgeMaterial.dispose();
       renderer.dispose();
