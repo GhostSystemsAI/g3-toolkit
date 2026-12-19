@@ -267,14 +267,17 @@ export async function placeWithKosmeo(
   let rx = (p: { x: number; y: number }) => p.x;
   let ry = (p: { x: number; y: number }) => p.y;
   if (DIRECTED_KOSMEO_PRESETS.includes(preset) && pairs.length > 0) {
-    let mx = 0;
-    let my = 0;
-    for (const [s, t] of pairs) {
-      mx += pt(t).x - pt(s).x;
-      my += pt(t).y - pt(s).y;
-    }
-    const flowIsY = Math.abs(my) >= Math.abs(mx);
-    const sign = (flowIsY ? my : mx) < 0 ? -1 : 1;
+    // kosmeo 0.4.0 stacks the levels of both presets on y (measured:
+    // every point sits on a multiple of the level spacing in y). The
+    // tests check the turned result, so a kosmeo upgrade that moves
+    // the level axis fails there rather than drawing sideways. The
+    // flow sign is the mean edge's along y: `layered` runs its edges
+    // toward -y, while `tree` roots itself and can leave the sum at
+    // zero, which keeps kosmeo's own sense (root first).
+    const flowIsY = true;
+    let m = 0;
+    for (const [s, t] of pairs) m += pt(t).y - pt(s).y;
+    const sign = m < 0 ? -1 : 1;
     const wantY = options.direction === "DOWN";
     // `along` is the flow coordinate made positive; `across` the other.
     const along = (p: { x: number; y: number }) => sign * (flowIsY ? p.y : p.x);
