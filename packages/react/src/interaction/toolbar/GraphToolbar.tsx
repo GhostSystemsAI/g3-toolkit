@@ -39,8 +39,14 @@ import { usePositionPinStore } from "../../state/position-pin-store";
 import {
   LAYOUTS,
   DEFAULT_LAYOUT_OPTIONS,
+  type LayoutDef,
   type LayoutPanelOptions,
 } from "../layout-manager/LayoutManager";
+import { getKosmeoEngineLoader } from "../../views/canvas/kosmeo-runtime";
+
+/** Toolbar layout-id prefix for the optional kosmeo engine:
+ *  `kosmeo:<preset>` (e.g. `kosmeo:classic`). */
+export const KOSMEO_LAYOUT_PREFIX = "kosmeo:";
 import { viewClass } from "../../theme/view-class";
 
 /** Map layout ids and options onto a Cytoscape layout config.
@@ -124,6 +130,16 @@ export function layoutConfig(
     fit: true,
     padding: 40,
   };
+  if (layoutId.startsWith(KOSMEO_LAYOUT_PREFIX)) {
+    // The engine module is attached at run time (runGraphLayout); the
+    // panel's force/spacing options are not kosmeo options, and kosmeo
+    // throws on an option it does not know.
+    return {
+      ...base,
+      name: "kosmeo",
+      preset: layoutId.slice(KOSMEO_LAYOUT_PREFIX.length),
+    };
+  }
   switch (layoutId) {
     case "force":
       return {
@@ -182,12 +198,42 @@ export function runGraphLayout(
 ): void {
   if (!cy) return;
   let config = layoutConfig(layoutId, options, randomize);
+  if (config.name === "kosmeo") {
+    runKosmeoLayout(cy, config);
+    return;
+  }
   try {
     cy.layout(config as never).run();
   } catch {
     config = { ...config, name: "cose" };
     cy.layout(config as never).run();
   }
+}
+
+/** kosmeo runs asynchronously: load the preset's engine entry through
+ *  the runtime slot registerKosmeoLayout() fills, then run it on the
+ *  live instance (if it still is live). Without a registration it is a
+ *  warned no-op, never a silent fallback to another engine. */
+function runKosmeoLayout(cy: Core, config: Record<string, unknown>): void {
+  const loader = getKosmeoEngineLoader();
+  if (!loader) {
+    console.warn(
+      '[g3t] the kosmeo layout needs registerKosmeoLayout() from "@g3-toolkit/react/kosmeo" first; nothing was run.',
+    );
+    return;
+  }
+  loader(String(config.preset)).then(
+    (engine) => {
+      if (typeof cy.destroyed === "function" && cy.destroyed()) return;
+      cy.layout({
+        ...config,
+        engine,
+        error: (e: unknown) =>
+          console.error("[g3t] kosmeo refused the layout run", e),
+      } as never).run();
+    },
+    (err: unknown) => console.error("[g3t] kosmeo engine failed to load", err),
+  );
 }
 
 export interface GraphToolbarProps {
@@ -208,6 +254,11 @@ export interface GraphToolbarProps {
    *  said force directed). Toolbar layout ids: force, hierarchy,
    *  circle, grid, concentric. */
   initialLayout?: string;
+  /** The layouts the dropdown offers; `LAYOUTS` when omitted. A shell
+   *  that registered kosmeo (`@g3-toolkit/react/kosmeo`) can append
+   *  `{ id: "kosmeo:classic", label: "kosmeo (classic)", group:
+   *  "external" }` entries. */
+  layouts?: LayoutDef[];
   className?: string;
 }
 
@@ -216,6 +267,7 @@ export function GraphToolbar({
   core: coreProp,
   cy: cyAlias,
   initialLayout,
+  layouts = LAYOUTS,
   className,
 }: GraphToolbarProps) {
   // Issue #18: `core` is canonical, `cy` the deprecated alias
@@ -320,7 +372,7 @@ export function GraphToolbar({
     ? "All node positions are pinned; layout runs are disabled until unpinned"
     : "Pin every node position (disables layout runs)";
 
-  const isForce = LAYOUTS.find((l) => l.id === layoutId)?.group === "force";
+  const isForce = layouts.find((l) => l.id === layoutId)?.group === "force";
 
   return (
     <div
@@ -347,7 +399,7 @@ export function GraphToolbar({
             run(e.target.value, options);
           }}
         >
-          {LAYOUTS.map((l) => (
+          {layouts.map((l) => (
             <option key={l.id} value={l.id}>
               {l.label}
             </option>

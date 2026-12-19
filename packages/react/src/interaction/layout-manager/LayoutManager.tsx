@@ -47,7 +47,9 @@ export interface LayoutManagerProps {
 export interface LayoutDef {
   id: string;
   label: string;
-  group: "force" | "hierarchical" | "simple";
+  /** `external`: an engine outside Cytoscape's built-ins (kosmeo),
+   *  which takes none of the panel's tuning options. */
+  group: "force" | "hierarchical" | "simple" | "external";
 }
 
 /** Selectable engines. Dagre and ELK were removed (round 15 review):

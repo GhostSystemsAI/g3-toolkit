@@ -38,6 +38,10 @@
       "types": "./dist/views/timeline/index.d.ts",
       "import": "./dist/timeline.mjs"
     },
+    "./kosmeo": {
+      "types": "./dist/kosmeo/index.d.ts",
+      "import": "./dist/kosmeo.mjs"
+    },
     "./style.css": {
       "types": "./style.css.d.ts",
       "default": "./dist/style.css"
@@ -91,6 +95,7 @@
     "cytoscape": ">=3.28.0",
     "cytoscape-fcose": ">=2.2.0",
     "echarts": ">=5.0.0",
+    "kosmeo": ">=0.4.0 <0.5.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0",
     "vis-data": ">=7.0.0",
@@ -102,6 +107,9 @@
       "optional": true
     },
     "vis-data": {
+      "optional": true
+    },
+    "kosmeo": {
       "optional": true
     }
   },

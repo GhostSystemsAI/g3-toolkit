@@ -176,7 +176,7 @@ export class KosmeoLayout implements LayoutEngine {
       try {
         const p = run.positions;
         ids.forEach((id, i) => {
-          result.set(id, { x: p[2 * i], y: p[2 * i + 1] });
+          result.set(id, { x: p[2 * i] ?? 0, y: p[2 * i + 1] ?? 0 });
         });
       } finally {
         run.free?.();
