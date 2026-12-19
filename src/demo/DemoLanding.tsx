@@ -86,6 +86,17 @@ export const CAPABILITY_SURFACES: Scenario[] = [
     tags: ["collapseByCluster", "Louvain", "drill-in"],
   },
   {
+    id: "graph-3d",
+    title: "3D Graph",
+    subtitle: "8,000 nodes in an orbitable three.js scene",
+    description:
+      "The full seeded 8,000-node graph drawn in 3D by Graph3DView, laid out by kosmeo with its 3D presets (ball, cone, onion, orbit, islands, stack, bubble). Orbit, pan and zoom by mouse or keyboard, click a node to select it in the shared selection store, and read the measured frame time live. Loads three.js only when opened.",
+    accent: "#a78bfa",
+    accentGlow: "rgba(167, 139, 250, 0.15)",
+    icon: "\u25c6",
+    tags: ["Graph3DView", "kosmeo 3D", "three.js"],
+  },
+  {
     id: "style-lab",
     title: "Style Lab",
     subtitle: "Engine vs stylesheet, parity computed live",

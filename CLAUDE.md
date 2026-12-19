@@ -275,17 +275,18 @@ narrative was deliberately dropped, recoverable from history.
 
 **Demo/examples surface (supporting).** `src/demo/DemoLanding.tsx` is
 the register and the authority; count from it rather than from here.
-It currently registers TWELVE scenarios, each with its own shell: four
+It currently registers THIRTEEN scenarios, each with its own shell: four
 domain stories (Provenance Auditor, MBSE Satellite Workbench, Supply
-Chain Digital Thread, Biomedical Knowledge Graph) and eight capability
-surfaces (Analytics Dashboard, Scale, Style Lab, Model Explorer, Routing Lab, RDF 1.2
+Chain Digital Thread, Biomedical Knowledge Graph) and nine capability
+surfaces (Analytics Dashboard, Scale, 3D Graph, Style Lab, Model Explorer, Routing Lab, RDF 1.2
 Hyperarcs, Legibility Lab, Ontology Workbench).
 The Scale shell carries a 2D/3D toggle: 3D draws the full member
 graph through `Graph3DView` (`@g3-toolkit/react/scene3d`) with the
-kosmeo 3D presets; it is a toggle, not a landing card.
+kosmeo 3D presets. The same view is also its own landing card, 3D Graph
+(`src/demo/graph3d/Graph3DShell.tsx`, Jake A24).
 Two are environment-gated there: Scale is hidden in DEV and Style Lab
-is shown only in DEV, so the deployed page shows eleven and `pnpm run dev`
-shows eleven different ones. `SHELL_MAP` in src/demo/Demo.tsx holds
+is shown only in DEV, so the deployed page shows twelve and `pnpm run dev`
+shows twelve different ones. `SHELL_MAP` in src/demo/Demo.tsx holds
 LOADERS, not ready-made lazy components, because React.lazy caches a
 rejected import forever and the retry path needs a fresh one;
 scripts/build-landing.mjs cross-checks the register against that map in

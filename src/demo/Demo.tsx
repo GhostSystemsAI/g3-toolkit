@@ -58,6 +58,10 @@ export const SHELL_MAP: Record<string, ShellLoader> = {
     })),
   scale: () =>
     import("./scale/ScaleSurface").then((m) => ({ default: m.ScaleSurface })),
+  "graph-3d": () =>
+    import("./graph3d/Graph3DShell").then((m) => ({
+      default: m.Graph3DShell,
+    })),
   "ontology-workbench": () =>
     import("./ontology/OntologyShell").then((m) => ({
       default: m.OntologyShell,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 2026-12-19 (3D Graph landing card, Jake A24)
+
+- demo: NEW landing card and shell `graph-3d` (`src/demo/graph3d/Graph3DShell.tsx`)
+  that opens the 3D view (`Graph3DView`, kosmeo 3D presets) directly from
+  the menu, in every build. It reuses the Scale shell's `Scale3D` panel.
+  `docs/landing.html` regenerated (13 surfaces).
+
 ### 2026-12-19 (Graph3DView, g3's own 3D renderer, Jake A11, v1.2.1-rc003)
 
 - react: NEW opt-in subpath `@g3-toolkit/react/scene3d` (ESM only,
