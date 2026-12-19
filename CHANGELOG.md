@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### 2026-12-19 (Routing Lab placement engines, Jake A26)
+
+- demo: the Routing Lab ENGINE row gains a "Placement engine" selector:
+  `g3t layered` (default, unchanged) plus all twelve kosmeo 2D presets
+  ("kosmeo: energy" for `kosmeo`). kosmeo places the top-level boxes
+  over the layered geometry as a template (sizes, compartments, ports);
+  a deterministic scale plus overlap removal keeps at least the layer
+  gap between boxes; `layered` and `tree` turn to the Flow control;
+  `routeStructuralEdges` routes every edge with the Lab's knobs, and the
+  same quality panel, `publishScene` hook and trace CSS apply. New
+  module `src/demo/routing/kosmeo-placement.ts` with tests on the real
+  kosmeo package.
+- Under kosmeo, Placement, Layering and Effort are disabled with a
+  title saying why, and Re-layout advances the kosmeo seed. kosmeo
+  loads by dynamic import on first selection; a load or placement
+  failure shows in the canvas and the Lab falls back to g3t layered.
+- planning/routing-lab-kosmeo-engines.md records crossings, bends,
+  violations and unrouted per preset on every scenario at M beside
+  g3t layered. No library change.
+
 ### 2026-12-19 (3D Graph landing card, Jake A24)
 
 - demo: NEW landing card and shell `graph-3d` (`src/demo/graph3d/Graph3DShell.tsx`)
