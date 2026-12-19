@@ -302,6 +302,67 @@ kosmeo run on the canvas follows the camera rule: it happens on mount
 of a new graph or on an explicit layout selection, never on a theme,
 spec or selection change.
 
+### Draw the graph in 3D (Graph3DView, optional)
+
+`Graph3DView` is the toolkit's own 3D renderer, on three.js (MIT). It
+keeps the three channels: a click writes the exported
+`useSelectionStore` (so a node picked in 3D is selected in every 2D
+view and the table, and the reverse), the callbacks are `onNodeClick`,
+`onNodeHover` and `onBackgroundClick`, and the input is the same UGM
+`CytoscapeCanvas` takes. `three` is an optional peer: install it
+(`pnpm add three`) and import the `./scene3d` subpath, which is the
+only entry that reaches it. Positions come from your own
+`Map<string, Position3D>` or from kosmeo in 3D (`layout={{ engine:
+"kosmeo" }}`, which also needs the optional peer `kosmeo`).
+
+```tsx
+import { useRef } from "react";
+import { Graph3DView, type Graph3DViewHandle } from "@g3-toolkit/react/scene3d";
+import type { Position3D, VisualAttributes } from "@g3-toolkit/core";
+
+// kosmeo in 3D: preset by its 2D or 3D name ("tree" or "cone").
+export const Kosmeo3D = () => (
+  <Graph3DView
+    ugm={ugm}
+    layout={{ engine: "kosmeo", preset: "cone", seed: 7 }}
+  />
+);
+
+// Host positions plus the style engine's resolved attributes (the
+// svg/canvas2d adapter contract, so one colour system for 2D and 3D).
+export function Hosted(props: {
+  positions: Map<string, Position3D>;
+  resolved: Map<string, VisualAttributes>;
+}) {
+  const view = useRef<Graph3DViewHandle>(null);
+  return (
+    <>
+      <button onClick={() => view.current?.fit()}>Fit</button>
+      <button onClick={() => view.current?.focus("n0")}>Focus n0</button>
+      <Graph3DView
+        ref={view}
+        ugm={ugm}
+        positions={props.positions}
+        resolved={props.resolved}
+        onNodeClick={(id) => console.log("clicked", id)}
+      />
+    </>
+  );
+}
+```
+
+Nodes are one instanced mesh and edges one line-segments geometry;
+labels draw only for the hovered, selected and nearest-to-camera
+nodes. The camera follows the same rule as the 2D canvas: on the same
+node-id set it HOLDS through theme, spec, selection and hover changes
+(a colour-buffer rewrite) and through new positions; it refits only on
+a different node-id set or an explicit op (`fit()`, `focus(id)`, a
+layout change). Keyboard: arrows orbit, Shift+arrows pan, `+`/`-`
+zoom, `f` fits; `prefers-reduced-motion` turns the camera tweens off.
+A WebGL canvas is NOT screen-reader navigable: pair it with `TableView`
+over the same UGM, which shares the selection store and is the
+accessible twin.
+
 ### Theme from your app's settings
 
 ```tsx
