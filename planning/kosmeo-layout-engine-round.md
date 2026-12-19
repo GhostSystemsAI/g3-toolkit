@@ -50,6 +50,20 @@ shows. A preset change is a layout selection, so it is an explicit op.
 Toolbar runs go through the live instance, as every toolbar layout
 does.
 
+## Verification
+
+- `pnpm run gates` exits 0 on the plan branch, with specl 1.0.0 on PATH:
+  2759 tests passed, and the spec family is clean.
+- The playground production build (`vite build`, outside the gate)
+  succeeds. It emits the kosmeo WASM as separate lazy assets. None of
+  them is referenced by `index.html` or the landing chunk, so kosmeo
+  bytes load only when the Scale shell mounts. The build emits four
+  WASM files: one each for `force`, `energy` and `layered`, plus the
+  whole-package build (1.18 MB). The whole-package build is reachable
+  only through `kosmeo/cytoscape`'s fallback `import("kosmeo")`, which
+  runs when no `engine` is passed. The canvas and toolbar always pass
+  one, so that asset is emitted but not fetched.
+
 ## Open
 
 - Rendered output in the Scale shell (kosmeo against fcose on the
