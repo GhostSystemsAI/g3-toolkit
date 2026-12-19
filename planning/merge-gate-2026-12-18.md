@@ -64,6 +64,16 @@ gitignored-archive wording (the post-rc007 side) all survive.
    changed here. typecheck, lint, verify and gates:spec were green in
    every run.
 
+6. v7 plan branch (2026-12-19), load avg ~7 on 20 cores, specl 1.0.0
+   on PATH: `pnpm run gates` exited 0 on the first run with no source
+   change. test: 238 files passed, 2 skipped; 2727 tests passed, 6
+   skipped. gates:spec: family clean, statuses consistent, roadmap
+   coverage 32/32. The six conflicted files carry no markers. Nothing
+   was red; the v4 host-contention timing failures did not recur at
+   normal load, which supports reading them as contention. Added
+   `tests/unit/merge-marker-fence.test.ts` (`git grep` for tracked
+   `<<<<<<< `/`>>>>>>> ` lines), shown red on a planted marker.
+
 ## Result
 
 `pnpm run gates` exits 0 on the plan branch.

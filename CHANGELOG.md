@@ -38,6 +38,11 @@ sides). Record: planning/merge-gate-2026-12-18.md.
   style-engine budgets) varied run to run and passed in isolation;
   they are recorded in the round log as host contention, not merge
   damage.
+- v7 plan branch (2026-12-19, load avg ~7): `pnpm run gates` exited 0
+  on the first run with no change (2727 tests passed, 6 skipped; spec
+  family clean). Nothing from the 2026-12-18 merges remains red. New
+  fence `tests/unit/merge-marker-fence.test.ts` fails on any tracked
+  line opening or closing a conflict marker.
 
 ### 2026-10-30 (heal d455ee76: routing gauntlet immune to host load, v1.2.1-rc001)
 
