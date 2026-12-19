@@ -152,7 +152,16 @@ const BUDGETS = {
   // side (164.3 -> 180.4 measured). Provisional 245 until measured on
   // the merged tree; tighten to measured + ~3 KB headroom.
   // Measured on the merged tree: 242.1 KB. 245 stands (2.9 KB headroom).
-  core: 245 * 1024,
+  // 245 -> 249 KB, 2026-12-19 (A8 brief: kosmeo as an opt-in layout
+  // engine). Measured 246.7 KB. The growth is the new opt-in
+  // dist/kosmeo.mjs (2.8 KB: KosmeoLayout, the UGM to (nodeCount,
+  // Uint32Array edges) conversion, pin handling and the per-entry
+  // import() loader) plus a 0.7 KB preset-table chunk shared with
+  // ./layout. kosmeo itself is an optional peer and contributes ZERO
+  // bytes here; only a host importing @g3-toolkit/core/kosmeo loads the
+  // 2.8 KB, and the root-barrel consumer-cost scenario is unchanged in
+  // kind (it gains only the preset table). Headroom 2.3 KB.
+  core: 249 * 1024,
   // Core ledger:
   // - 169.0 -> 209 KB, 2026-08-17 (MERGE of ai-agent-guide into
   //   fable-updates). Measured 206.3 KB.
@@ -598,7 +607,14 @@ const BUDGETS = {
   // (399, measured 398.1) and the upstream ledger (465, +71 KB over the
   // shared base) stack. Measured on the merged tree: 471.6 KB, so 475
   // (3.4 KB headroom, the posture both ledgers keep).
-  react: 475 * 1024,
+  // 475 -> 478 KB, 2026-12-19 (A8 brief: kosmeo on CytoscapeCanvas).
+  // Measured 475.3 KB, +3.7 KB: layout="kosmeo" in the canvas (deferred
+  // first build until the preset's engine entry loads), GraphToolbar's
+  // `layouts` prop and kosmeo:<preset> runner, a 0.6 KB runtime-slot
+  // chunk, and the opt-in dist/kosmeo.mjs (0.5 KB, registerKosmeoLayout).
+  // No kosmeo bytes: kosmeo/cytoscape and the engine entries are
+  // optional-peer imports reachable only from ./kosmeo. Headroom 2.7 KB.
+  react: 478 * 1024,
   // ACT activity shapes (2026-08-20): 398 -> 399 KB. Measured 398.1 KB.
   // First-party react growth: nodeShapeElement in structural-svg-view.tsx
   // now draws six UML activity glyphs (diamond/ellipse/initial/final/fork

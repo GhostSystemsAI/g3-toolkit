@@ -81,8 +81,8 @@
     "invertChangeSet",
     "isChainEdgeId",
     "isEdgePortId",
-    "isPseudoNode",
     "isOverlayTone",
+    "isPseudoNode",
     "kShortestPaths",
     "khopNeighborhood",
     "layoutStructural",
@@ -133,9 +133,9 @@
     "termLabel",
     "themeFromTokens",
     "toStructuralInput",
+    "tripleEdgeKey",
     "tripleLabel",
     "tripleTermToValue",
-    "tripleEdgeKey",
     "typeCollapse",
     "validateGraphDocument",
     "validateShacl",
@@ -187,8 +187,8 @@
     "projectTripleTermsAsHyperarcs",
     "reificationCollapse",
     "termLabel",
-    "tripleLabel",
     "tripleEdgeKey",
+    "tripleLabel",
     "typeCollapse"
   ],
   "@g3-toolkit/core/pipeline": [
@@ -223,14 +223,27 @@
     "G3tLayeredLayout",
     "HierarchyLayout",
     "IncrementalLayout",
+    "KOSMEO_PINNABLE_PRESETS",
+    "KOSMEO_PRESETS",
     "applyIncrementalLayout",
     "buildStructuralElkGraph",
     "capturePositions",
     "computeIncrementalUpdate",
     "estimateTextSize",
     "isChainEdgeId",
+    "isKosmeoPreset",
+    "kosmeoEntryOf",
     "layoutStructural",
     "routeStructuralEdges"
+  ],
+  "@g3-toolkit/core/kosmeo": [
+    "KOSMEO_MISSING_MESSAGE",
+    "KOSMEO_PINNABLE_PRESETS",
+    "KOSMEO_PRESETS",
+    "KosmeoLayout",
+    "isKosmeoPreset",
+    "kosmeoEntryOf",
+    "loadKosmeoEntry"
   ],
   "@g3-toolkit/core/algorithms": [
     "OVERLAY_TONE_ORDER",
@@ -651,6 +664,9 @@
   ],
   "@g3-toolkit/react/timeline": [
     "TimelineView"
+  ],
+  "@g3-toolkit/react/kosmeo": [
+    "registerKosmeoLayout"
   ],
   "@g3-toolkit/charts": [
     "LinkedChart"

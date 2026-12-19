@@ -1,0 +1,5 @@
+{
+ "section": "rune-kosmeo-layout-engine-a8-s2-v1-s1",
+ "summary": "kosmeo as an opt-in layout engine: core ./kosmeo KosmeoLayout, react ./kosmeo registration, layout=kosmeo on CytoscapeCanvas, Scale shell selector",
+ "bump": "patch"
+}
