@@ -46,6 +46,24 @@ gitignored-archive wording (the post-rc007 side) all survive.
    was added there rather than reformatting tool output that the next
    write would undo.
 
+5. test again, on the v4 plan branch (2026-12-19), host load avg
+   55-83 on 20 cores. Two full `pnpm run gates` runs each failed in
+   `test` with a different set of timing tests (run 1:
+   wait-budget-fence, BioShell Explore, DagreLayout 50-node < 500 ms;
+   run 2: two BioShell, ScaleSurface drill, style-engine R2-scale
+   budgets). All passed in isolation; with `--maxWorkers=6` only
+   `wait-budget-fence` stayed red (6.9 s). Root cause there: the fence
+   TS-parses every collected test file inside one `it` (2.1 s idle)
+   under the global 6000 ms `testTimeout`, a ceiling the config itself
+   says a heavier test should override with its own argument. It now
+   carries a 30 s budget. Its comment said vitest.config.ts sets no
+   `testTimeout`; that has been false since 2026-08-28. The 5000
+   default it scans with is kept as a conservative floor (anything
+   below 5000 is below 6000) and the comment now says so. The other
+   timing tests are host contention, not merge damage, and are not
+   changed here. typecheck, lint, verify and gates:spec were green in
+   every run.
+
 ## Result
 
 `pnpm run gates` exits 0 on the plan branch.
