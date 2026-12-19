@@ -40,8 +40,9 @@ opt-in `@g3-toolkit/react/scene3d` entry (`three` an optional peer,
 like `kosmeo`), spec R1.19. It keeps the three channels (selection
 store both ways, callbacks, UGM input), the adapters' colour
 resolution and the same-graph camera rule in 3D. Reached in the Scale
-shell's 2D/3D toggle; rendered output and the GPU frame time await
-Zach's review (only software-GL timings were measured; see
+shell's 2D/3D toggle. This is the owner's local branch, so nothing
+here waits on Zach's review. Rendered output and the GPU frame time are
+still unmeasured by the gates (only software-GL timings exist; see
 planning/kosmeo-layout-engine-round.md, Section 5).
 
 The library remains feature-stable at 1.0.0 (package.json is the
@@ -220,10 +221,11 @@ Routing Lab / RDF 1.2 Hyperarcs / Legibility Lab shells. From the
 HARDENING arc: ESM-only publishing, the frozen `api-surface.json`,
 adapter request hygiene, one versioned-JSON failure convention,
 `ViewErrorBoundary`, whole-tree lint, and eight new gate scripts.
-IMMEDIATE NEXT is Zach's review via the Pages playground: nothing in
-the gate covers rendered output, the orthogonal-on-force look is the
-review target, and the per-shell `ROUTE_EDGES` constants revert
-individually. Then e2e on the merged tree, then audit item 23.
+IMMEDIATE NEXT is e2e on the merged tree, then audit item 23. This is
+the owner's local branch, so work does not wait on Zach's review.
+Nothing in the gate covers rendered output; the orthogonal-on-force
+look is the thing to eyeball, and the per-shell `ROUTE_EDGES`
+constants revert individually.
 
 **Structural-view rendering (LANDED 2026-06-22; kept for the rulings).**
 Full state in `roadmap/design/structural-rendering.md`. Camera/position
