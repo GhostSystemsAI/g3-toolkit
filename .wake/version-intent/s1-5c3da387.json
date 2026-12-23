@@ -1,0 +1,5 @@
+{
+ "section": "s1",
+ "summary": "test: fence eslint ignores for gate-materialized dirs (.tools specl venv)",
+ "bump": "patch"
+}
