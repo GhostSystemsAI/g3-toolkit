@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s22-s1",
+ "summary": "Route landing-dwell fix to wake engine (no product change)",
+ "bump": "patch"
+}
