@@ -1,0 +1,5 @@
+{
+ "section": "s16-s1",
+ "summary": "fix(lint): prettierignore fences CHANGELOG.md and planning/ so prettier --write cannot reflow history",
+ "bump": "patch"
+}
