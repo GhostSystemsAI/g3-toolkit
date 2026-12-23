@@ -164,6 +164,41 @@ describe("KosmeoLayout (real kosmeo package)", () => {
     expect(root.x !== child.x || root.y !== child.y).toBe(true);
   });
 
+  it("mainNode roots the tree preset at the given node", async () => {
+    // A path a-b-c-d-e: kosmeo's own PageRank pick is an inner node;
+    // rooted at an end, the levels rise or fall monotonically along it.
+    const ugm = new UGM();
+    const ids = ["a", "b", "c", "d", "e"];
+    for (const id of ids) ugm.addNode(id, { types: ["T"] });
+    for (let i = 1; i < ids.length; i++) {
+      ugm.addEdge(ids[i - 1]!, ids[i]!, { type: "link" });
+    }
+    const rooted = await new KosmeoLayout({
+      preset: "tree",
+      mainNode: "a",
+    }).compute(ugm);
+    const ys = ids.map((id) => rooted.get(id)!.y);
+    const steps = ys.slice(1).map((y, i) => Math.sign(y - ys[i]!));
+    expect(new Set(steps).size, ys.join(",")).toBe(1);
+    expect(steps[0]).not.toBe(0);
+  });
+
+  it("ignores a mainNode outside the graph", async () => {
+    const ugm = tree(2, 2);
+    const plain = await new KosmeoLayout({ preset: "tree" }).compute(ugm);
+    const stray = await new KosmeoLayout({
+      preset: "tree",
+      mainNode: "missing",
+    }).compute(ugm);
+    expect([...stray]).toEqual([...plain]);
+  });
+
+  it("refuses a mainNode on a preset that cannot start from one", () => {
+    expect(
+      () => new KosmeoLayout({ preset: "classic", mainNode: "a" }),
+    ).toThrow(/cannot start from a main node/);
+  });
+
   it("honors a numeric budget on an iterative preset", async () => {
     const ugm = ring(30);
     const result = await new KosmeoLayout({

@@ -1,0 +1,5 @@
+{
+ "section": "s1",
+ "summary": "test: reproduce prettier --write reflowing CHANGELOG/planning history (.prettierignore does not fence hand-authored Markdown)",
+ "bump": "patch"
+}
