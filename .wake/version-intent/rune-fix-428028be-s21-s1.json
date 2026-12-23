@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s21-s1",
+ "summary": "Record landing-dwell sentinel root cause and wake routing (no product change)",
+ "bump": "patch"
+}
