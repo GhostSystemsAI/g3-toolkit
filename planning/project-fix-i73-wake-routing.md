@@ -54,3 +54,14 @@ fix.
 
 - Repair gotcha: spindle_g3_toolkit Gotcha
   conductor-repair-i-73-runebook-section-cannot-pass-empty-cod-2acaeace
+
+## Round s4-v2 s1 (2026-12-23)
+
+Re-dispatch of the same gotcha (d74d58c6). Re-checked wake at dispatch:
+`conductord._NO_OP_ALLOWED_RE` and `Conductor._empty_code_reason` are
+unchanged, `kb_project_fix.render_sections` still emits the RCA section as
+`kb:kind code` with no no-op allowance, and `kb_heal.heal_route` still has
+no I-73 host override beside `_I46_HOST_RE`. The wake tree is read-only
+from this pool. No regression test can live in g3-toolkit because the
+mechanism is not in this tree. The fix stays wake-owned; this entry is the
+round record, and findings name the wake paths.
