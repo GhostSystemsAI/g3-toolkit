@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s1",
+ "summary": "test(demo): pin kosmeo tree in-tree orientation defect as it.fails reproduction",
+ "bump": "patch"
+}

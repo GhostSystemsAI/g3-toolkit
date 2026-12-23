@@ -163,6 +163,49 @@ describe("placeWithKosmeo", () => {
       }
     }
   });
+
+  // KNOWN DEFECT, reproduced (gotcha kosmeo-tree-preset-roots-itself):
+  // kosmeo's `tree` roots at its own choice (Options.mainNode unset =
+  // the top node by PageRank), not at the directed tree's source, and
+  // placeWithKosmeo only fixes ONE sign for the whole cloud from the
+  // signed mean edge. On an in-tree (edges child -> parent) kosmeo
+  // roots at an inner node, so some edges point against the flow
+  // whatever sign is chosen. `it.fails` keeps this green while the
+  // defect stands; the fix (root the tree at a zero-in-degree source)
+  // turns it red, and the marker then comes off.
+  it.fails("tree on an in-tree: every edge runs with the flow", async () => {
+    const tree: StructuralGraphInput = {
+      nodes: ["r", "a", "b", "a1", "a2", "b1", "b2"].map((id) => ({
+        id,
+        header: { name: id },
+        width: 96,
+        height: 44,
+      })),
+      edges: [
+        ["a", "r"],
+        ["b", "r"],
+        ["a1", "a"],
+        ["a2", "a"],
+        ["b1", "b"],
+        ["b2", "b"],
+      ].map(([s, t]) => ({ id: `${s}-${t}`, source: s!, target: t! })),
+    };
+    const g = await placeWithKosmeo(
+      tree,
+      await template(tree, "DOWN"),
+      "tree",
+      7,
+      {
+        direction: "DOWN",
+        clearance: GAP,
+        routeEdges: false,
+      },
+    );
+    for (const e of tree.edges) {
+      const d = g.nodes[e.target]!.y - g.nodes[e.source]!.y;
+      expect(d, e.id).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("removeOverlaps", () => {
