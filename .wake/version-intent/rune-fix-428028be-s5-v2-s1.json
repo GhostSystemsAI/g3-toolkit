@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s5-v2-s1",
+ "summary": "record out-of-tree no-op gotcha root cause and wake routing",
+ "bump": "patch"
+}
