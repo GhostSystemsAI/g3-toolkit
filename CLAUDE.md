@@ -94,7 +94,9 @@ reading that reasoning.
     # = typecheck && lint && verify && test && gates:spec, the exact
     # ci.yml order. FIVE steps: gates:spec runs the three Python spec
     # scripts, so running the four listed below it is not the gate.
-    # check_specs.py needs specl on PATH (pip install specl==1.0.0);
+    # check_specs.py provisions specl==1.0.0 itself into the gitignored
+    # .tools/specl-venv when PATH lacks it (no manual venv in a pool
+    # worker; G3T_SPECL_NO_PROVISION=1 forbids the install offline);
     # it delegates every structural check to the specl CLI and adds
     # the whole-family check no CLI does.
     # verify builds the packages and runs the dist/export/smoke/bundle
