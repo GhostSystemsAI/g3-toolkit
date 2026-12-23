@@ -1,0 +1,5 @@
+{
+ "section": "s7-v1-s1",
+ "summary": "Record root cause of ExplorerShell test teardown race (428028be)",
+ "bump": "patch"
+}
