@@ -86,6 +86,12 @@ export interface KosmeoLayoutOptions {
    *  `"auto"` (kosmeo's default). The placed-at-once presets (`tree`,
    *  `layered`, `radial`, `balloon`, `circle`) refuse a number. */
   budget?: number | "auto";
+  /** The node to start from, by id: the root of `tree`, `radial` and
+   *  `balloon`, the middle of `focus`, the start of `circle`'s order.
+   *  Unset (or an id not in the graph), kosmeo picks the top node by
+   *  PageRank, which ignores edge direction. The other presets cannot
+   *  take one; setting it there throws. */
+  mainNode?: string;
 }
 
 /**
