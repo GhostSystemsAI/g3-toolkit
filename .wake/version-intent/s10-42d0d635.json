@@ -1,0 +1,5 @@
+{
+ "section": "s10",
+ "summary": "CLAUDE.md: gates:spec self-provisions specl; drop stale specl-on-PATH note",
+ "bump": "patch"
+}
