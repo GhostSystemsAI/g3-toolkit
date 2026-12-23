@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s4-v1-s1",
+ "summary": "Record I-73 runebook s4 round: wake-owned no-op gate, committed routing record",
+ "bump": "patch"
+}
