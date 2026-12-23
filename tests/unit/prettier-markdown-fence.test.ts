@@ -34,17 +34,14 @@ describe("prettier markdown fence", () => {
     expect(out).toContain("\n{ offset, size })`");
   });
 
-  // Fails today: the defect. When .prettierignore fences hand-authored
-  // Markdown, this flips red; drop `.fails` then.
-  it.fails(
-    "CHANGELOG.md and planning/*.md are ignored by prettier --write",
-    async () => {
-      for (const file of ["CHANGELOG.md", "planning/status-history.md"]) {
-        const info = await prettier.getFileInfo(resolve(root, file), {
-          ignorePath,
-        });
-        expect(info.ignored, file).toBe(true);
-      }
-    },
-  );
+  // The fence: .prettierignore excludes hand-authored Markdown history,
+  // so an explicit `prettier --write` on it is a no-op.
+  it("CHANGELOG.md and planning/*.md are ignored by prettier --write", async () => {
+    for (const file of ["CHANGELOG.md", "planning/status-history.md"]) {
+      const info = await prettier.getFileInfo(resolve(root, file), {
+        ignorePath,
+      });
+      expect(info.ignored, file).toBe(true);
+    }
+  });
 });
