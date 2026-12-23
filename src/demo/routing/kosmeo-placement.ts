@@ -191,6 +191,55 @@ export function removeOverlaps(boxes: Box[], clearance: number): void {
 }
 
 /**
+ * The root under which the most edges run one way along the levels.
+ * Each candidate's breadth-first depth over the undirected graph
+ * stands in for the level `tree` gives it; an edge agrees when it
+ * goes one level down (root first) or, counted separately, one level
+ * up (root last: an in-tree, which step 3's sign then turns). The
+ * score is the larger count, so an out-tree roots at its source and
+ * an in-tree at its sink. Ties go to the first id in `tops` order.
+ */
+export function flowRoot(
+  tops: readonly string[],
+  pairs: ReadonlyArray<readonly [string, string]>,
+): string | undefined {
+  const adj = new Map<string, string[]>(tops.map((id) => [id, []]));
+  for (const [s, t] of pairs) {
+    adj.get(s)?.push(t);
+    adj.get(t)?.push(s);
+  }
+  let best: string | undefined;
+  let bestScore = -1;
+  for (const root of tops) {
+    const depth = new Map<string, number>([[root, 0]]);
+    const queue = [root];
+    for (const u of queue) {
+      const du = depth.get(u) ?? 0;
+      for (const v of adj.get(u) ?? []) {
+        if (depth.has(v)) continue;
+        depth.set(v, du + 1);
+        queue.push(v);
+      }
+    }
+    let down = 0;
+    let up = 0;
+    for (const [s, t] of pairs) {
+      const ds = depth.get(s);
+      const dt = depth.get(t);
+      if (ds === undefined || dt === undefined) continue;
+      if (dt === ds + 1) down++;
+      else if (ds === dt + 1) up++;
+    }
+    const score = Math.max(down, up);
+    if (score > bestScore) {
+      best = root;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/**
  * Place the scenario's top-level boxes with a kosmeo preset over the
  * template geometry and route every edge with g3's router.
  */
@@ -235,7 +284,15 @@ export async function placeWithKosmeo(
     seen.add(key);
     ugm.addEdge(s, t, { type: "link" });
   }
-  const points = await new KosmeoLayout({ preset, seed }).compute(ugm);
+  // `tree` roots at kosmeo's PageRank pick unless told otherwise, and
+  // a root that contradicts the edge direction leaves edges on both
+  // sides of it that no single turn in step 3 can align. Root it where
+  // the edges agree.
+  const mainNode =
+    preset === "tree" && pairs.length > 0 ? flowRoot(tops, pairs) : undefined;
+  const points = await new KosmeoLayout({ preset, seed, mainNode }).compute(
+    ugm,
+  );
 
   // 2. Scale: the median edge spans a typical box plus the clearance.
   const tg = (id: string) => template.nodes[id] as StructuralNodeGeometry;
@@ -272,8 +329,8 @@ export async function placeWithKosmeo(
     // tests check the turned result, so a kosmeo upgrade that moves
     // the level axis fails there rather than drawing sideways. The
     // flow sign is the mean edge's along y: `layered` runs its edges
-    // toward -y, while `tree` roots itself and can leave the sum at
-    // zero, which keeps kosmeo's own sense (root first).
+    // toward -y, and `tree` is rooted by flowRoot above so its edges
+    // all run one way; a zero sum keeps kosmeo's own sense (root first).
     const flowIsY = true;
     let m = 0;
     for (const [s, t] of pairs) m += pt(t).y - pt(s).y;
