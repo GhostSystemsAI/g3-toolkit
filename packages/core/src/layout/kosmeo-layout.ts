@@ -54,6 +54,7 @@ interface KosmeoEngineOptions {
   budget?: unknown;
   previous?: Float32Array | null;
   pinned?: Uint8Array | null;
+  mainNode?: number | null;
   dimensions?: number | null;
   free?: () => void;
 }
@@ -99,6 +100,16 @@ export function loadKosmeoEntry(
   return pending;
 }
 
+/** The 2D presets kosmeo 0.4.0 lets start from a chosen node
+ *  (`Options.mainNode`); it refuses the option on every other preset. */
+const KOSMEO_MAIN_NODE_PRESETS: readonly KosmeoPreset[] = [
+  "focus",
+  "tree",
+  "radial",
+  "balloon",
+  "circle",
+];
+
 function importEntry(entry: KosmeoEntry): Promise<unknown> {
   switch (entry) {
     case "force":
@@ -119,6 +130,7 @@ export class KosmeoLayout implements LayoutEngine {
   private readonly importer:
     | ((entry: KosmeoEntry) => Promise<unknown>)
     | undefined;
+  private readonly mainNode: string | undefined;
 
   constructor(
     options: KosmeoLayoutOptions & {
@@ -133,6 +145,15 @@ export class KosmeoLayout implements LayoutEngine {
     this.seed = options.seed;
     this.budget = options.budget;
     this.importer = options.importer;
+    if (
+      options.mainNode !== undefined &&
+      !KOSMEO_MAIN_NODE_PRESETS.includes(this.preset)
+    ) {
+      throw new Error(
+        `kosmeo preset "${this.preset}" cannot start from a main node (only ${KOSMEO_MAIN_NODE_PRESETS.join(", ")} can)`,
+      );
+    }
+    this.mainNode = options.mainNode;
   }
 
   async compute(ugm: UGM, options?: LayoutOptions): Promise<LayoutResult> {
@@ -168,6 +189,10 @@ export class KosmeoLayout implements LayoutEngine {
       engineOptions.preset = this.preset;
       if (this.seed !== undefined) engineOptions.seed = this.seed;
       if (this.budget !== undefined) engineOptions.budget = this.budget;
+      // A main node outside the graph is ignored, as pins are.
+      const main =
+        this.mainNode !== undefined ? index.get(this.mainNode) : undefined;
+      if (main !== undefined) engineOptions.mainNode = main;
       if (pins.length > 0) {
         const previous = new Float32Array(ids.length * 2).fill(NaN);
         const mask = new Uint8Array(ids.length);

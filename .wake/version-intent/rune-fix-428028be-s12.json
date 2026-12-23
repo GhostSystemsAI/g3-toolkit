@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s12",
+ "summary": "fix(kosmeo): root tree preset where edges agree (mainNode option + flowRoot)",
+ "bump": "patch"
+}

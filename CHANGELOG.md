@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 2026-12-23 (kosmeo tree roots where the edges agree, fix 428028be)
+
+- core: `KosmeoLayoutOptions.mainNode` (node id) passes kosmeo's
+  `Options.mainNode`, the root of `tree`/`radial`/`balloon`, the middle
+  of `focus`, the start of `circle`. An id outside the graph is
+  ignored; any other preset throws at construction.
+- demo: the Routing Lab's kosmeo `tree` placement drew in-trees with
+  edges on both sides of an inner root, because kosmeo rooted at its
+  PageRank pick and one global sign cannot align both. `flowRoot` now
+  roots it at the node under which most edges run one way (the source
+  of an out-tree, the sink of an in-tree). The `it.fails` reproduction
+  in `kosmeo-placement.test.ts` is now a plain `it`.
+
 ### 2026-12-19 (docs:demo honours a scratch outDir, fix 352c68db)
 
 - build: `pnpm run docs:demo -- --outDir=<dir>` ignored `<dir>` and
