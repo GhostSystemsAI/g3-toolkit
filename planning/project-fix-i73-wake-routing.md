@@ -65,3 +65,16 @@ no I-73 host override beside `_I46_HOST_RE`. The wake tree is read-only
 from this pool. No regression test can live in g3-toolkit because the
 mechanism is not in this tree. The fix stays wake-owned; this entry is the
 round record, and findings name the wake paths.
+
+## Round s3-v1 s1 (2026-12-24)
+
+Re-dispatch of gotcha d74d58c6 under runebook 428028be. Reproduced against
+wake at dispatch: `Conductor._empty_code_reason` on a commit-free outcome with
+this section's text returns "no explicit no-op verdict" without verdict
+fields and "its no-op verdict is not allowed by this section" with them.
+Wake is unchanged since s4-v2.
+
+- RootCause (refines 887cd42a): spindle_g3_toolkit RootCause
+  i73-gotcha-runebook-rca-section-still-kind-code-without-no-o-bda5ce85
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-c203ff87
+- Dependency question: spindle_g3_toolkit Question question-19c086c8

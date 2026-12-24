@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s3-v1-s1",
+ "summary": "record I-73 gotcha d74d58c6 round routed to wake",
+ "bump": "patch"
+}
