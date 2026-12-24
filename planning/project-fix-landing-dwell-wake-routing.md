@@ -35,3 +35,13 @@ conductor-repair-landing-dwell-rca-section-s21-left-no-commi-fefb1744.
 ## For g3-toolkit
 
 Nothing in this tree changes. Do not patch g3-toolkit to clear this alert.
+
+## s22 (fix section) outcome
+
+The RootCause names two fix locations, both in the wake engine tree:
+`weaverd/landing/receipt.py::v1_ancestry` and
+`kb/kb_sentinel_checks.py::check_landing_dwell`. That tree is mounted
+read-only in the g3_toolkit pool, so the fix and its regression test are
+filed as a worker finding against those absolute paths and routed to wake's
+own pool and merge gate. A g3-toolkit change cannot clear the alert. Any
+change here would only patch the symptom, so nothing in this tree changes.
