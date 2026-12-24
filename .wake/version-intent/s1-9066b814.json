@@ -1,0 +1,5 @@
+{
+ "section": "s1",
+ "summary": "CLAUDE.md: gates:spec self-provisions specl; stale specl-on-PATH gotcha root-caused",
+ "bump": "patch"
+}
