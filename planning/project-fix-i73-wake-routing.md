@@ -93,3 +93,17 @@ Wake is unchanged since s4-v2.
   i73-gotcha-runebook-rca-section-still-kind-code-without-no-o-bda5ce85
 - Wake heal receipt: revenant_kb Failure heal-worker-finding-c203ff87
 - Dependency question: spindle_g3_toolkit Question question-19c086c8
+
+## Round s6-v1 s1 (2026-12-24)
+
+Fifth dispatch of gotcha 2acaeace (runebook 428028be). Re-checked wake at
+dispatch: `conductord._NO_OP_ALLOWED_RE` is unchanged (conductord.py:519)
+and does not match this section's brief text; `kb_project_fix.render_sections`
+still emits the RCA section as `kb:kind code` (kb_project_fix.py:122);
+`kb_heal.heal_route` still reroutes only I-46 (`_I46_HOST_RE`,
+kb_heal.py:6201). The wake tree is mounted read-only from this pool, so no
+regression test can live here. The fix stays wake-owned; this entry is the
+committed round record.
+
+- RootCause: spindle_g3_toolkit RootCause
+  i73-runebook-rca-section-emitted-kind-code-without-no-op-all-cd74804b
