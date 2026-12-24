@@ -44,3 +44,14 @@ is still unfixed (`_NO_OP_ALLOWED_RE` and `_empty_code_reason` unchanged)
 and mounted read-only in this pool, so the fix and its regression test
 cannot ship from here. Routed again as a finding naming
 `weaverd/conductord.py` and `kb/kb_project_fix.py`. No product edit.
+
+## Section s11-v1 s1 (2026-12-24)
+
+Re-dispatched for the same gotcha. Reproduced against the live read-only
+wake tree: `Conductor._empty_code_reason` on this section's text with
+`verdict: no-op` and a `no_op_reason` still returns "its no-op verdict is
+not allowed by this section". The live RootCause is spindle_g3_toolkit
+RootCause runebook-routed-root-cause-section-cannot-close-commit-free-bfcaec28
+(a second mint was refused as a duplicate). Re-routed to wake as heal
+receipt revenant_kb Failure heal-worker-finding-7d1b3e72; dependency
+question spindle_g3_toolkit Question question-1124bdaf. No product edit.
