@@ -49,3 +49,14 @@ landed. No new RootCause (887cd42a still covers it).
 - Discovery: spindle_g3_toolkit Discovery
   empty-code-gotcha-still-reproduces-on-wake-08397c810-b39fdd29
 - Dependency question: spindle_g3_toolkit Question question-1025c07e
+
+## s10 re-dispatch (428028be s10, 2026-12-24)
+
+Third dispatch of the same project-fix signature (718c07d1b1c45722) after a
+repair worker ruled it a bad premise (Gotcha
+conductor-repair-wake-only-defect-minted-as-g3-kind-code-sec-3bf5cfe9).
+Re-checked: the wake tree is still mounted read-only in this pool
+(`touch` on weaverd/ returns EROFS), and the fix location is unchanged
+(`kb/kb_project_fix.py::render_sections`, gate
+`weaverd/conductord.py::Conductor._empty_code_reason`). No g3-toolkit change;
+the defect is passed to wake again through the outcome findings.
