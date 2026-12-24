@@ -65,3 +65,18 @@ no I-73 host override beside `_I46_HOST_RE`. The wake tree is read-only
 from this pool. No regression test can live in g3-toolkit because the
 mechanism is not in this tree. The fix stays wake-owned; this entry is the
 round record, and findings name the wake paths.
+
+## Round s5-v1 s1 (2026-12-24)
+
+Third re-dispatch of the same gotcha. Re-checked wake at dispatch: the
+`conductord._NO_OP_ALLOWED_RE` regex is unchanged (conductord.py:519),
+`kb_project_fix.render_sections` still emits the RCA section as
+`kb:kind code` (kb_project_fix.py:122), and `kb_heal.heal_route` still
+reroutes only I-46 (`_I46_HOST_RE`). Run against the s5-v1 brief text, the
+regex does not match, so a commit-free report would be rejected again. The
+fix stays wake-owned. This entry is the committed round record.
+
+- RootCause: spindle_g3_toolkit RootCause
+  i73-runebook-rca-section-emitted-kind-code-without-no-op-all-cd74804b
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-c7dfa102
+- Dependency question: spindle_g3_toolkit Question question-027dd275
