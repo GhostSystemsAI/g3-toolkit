@@ -93,3 +93,14 @@ Wake is unchanged since s4-v2.
   i73-gotcha-runebook-rca-section-still-kind-code-without-no-o-bda5ce85
 - Wake heal receipt: revenant_kb Failure heal-worker-finding-c203ff87
 - Dependency question: spindle_g3_toolkit Question question-19c086c8
+
+## Round s4-v1 s1 (2026-12-24)
+
+Fifth dispatch of gotcha d74d58c6 under runebook 428028be, run
+20261224t013822z. Reproduced against wake at dispatch (wake head for the
+three files: cd2b47f03): `_NO_OP_ALLOWED_RE` (conductord.py:519) finds no
+match in this section's title, rule and description, so
+`Conductor._empty_code_reason` would reject a commit-free `verdict: no-op`
+report again. `kb_heal.heal_route` still reroutes only I-46. No RootCause
+was minted for this section; the existing RootCause atoms above stand. The
+fix stays wake-owned. This entry is the committed round record.
