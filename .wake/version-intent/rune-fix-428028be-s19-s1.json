@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s19-s1",
+ "summary": "Record empty-code gotcha 62eb8e7b root cause and wake routing (planning only)",
+ "bump": "patch"
+}
