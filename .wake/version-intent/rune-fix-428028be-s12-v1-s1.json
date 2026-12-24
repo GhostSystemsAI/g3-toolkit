@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s12-v1-s1",
+ "summary": "planning: re-route out-of-tree no-op gotcha f698f03b to wake (s12)",
+ "bump": "patch"
+}
