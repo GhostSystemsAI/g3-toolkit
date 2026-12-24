@@ -35,3 +35,22 @@ through repair. Fix location, in wake:
 
 Nothing in this tree changes. Sections of this runebook that wait on the wake
 fix stay idle until it lands; do not patch g3-toolkit to clear I-73.
+
+## Round s4-v1 s1 (2026-12-23)
+
+Job 37077eba reported `outcome: success`, `verdict: no-op` and a
+`no_op_reason` with zero commits. The gate rejected it as
+empty-code-success ("its no-op verdict is not allowed by this section").
+This is the same mechanism recorded above. The verdict fields were present,
+but the section text still fails `_NO_OP_ALLOWED_RE`. Every commit-free run
+of a runebook section for this gotcha hits that loop. Sibling sections
+s3, s5, s6 and s22 cleared it by committing their round record, which this
+entry does for s4.
+
+There is a third wake-side gap: `kb/kb_heal.py::heal_route` has a host
+override for I-46 (`_I46_HOST_RE`) but none for I-73. I-73 evidence carries
+no path, so it heals in g3_toolkit as a code section that no g3 commit can
+fix.
+
+- Repair gotcha: spindle_g3_toolkit Gotcha
+  conductor-repair-i-73-runebook-section-cannot-pass-empty-cod-2acaeace

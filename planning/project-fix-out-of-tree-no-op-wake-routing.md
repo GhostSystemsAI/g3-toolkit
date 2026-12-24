@@ -36,3 +36,11 @@ The fix belongs in wake, not in this tree:
 
 This committed record is what lets the section pass the gate. Nothing in the
 product tree changes. Do not patch g3-toolkit to clear this gotcha.
+
+## Section s6-v1 s1 (2026-12-23)
+
+Re-dispatched for the same gotcha. Checked the wake tree at dispatch: it
+is still unfixed (`_NO_OP_ALLOWED_RE` and `_empty_code_reason` unchanged)
+and mounted read-only in this pool, so the fix and its regression test
+cannot ship from here. Routed again as a finding naming
+`weaverd/conductord.py` and `kb/kb_project_fix.py`. No product edit.
