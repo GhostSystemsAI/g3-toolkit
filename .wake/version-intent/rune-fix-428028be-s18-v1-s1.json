@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s18-v1-s1",
+ "summary": "Record sandbox cwd-missing gotcha a51d52d3 root cause and wake routing",
+ "bump": "patch"
+}
