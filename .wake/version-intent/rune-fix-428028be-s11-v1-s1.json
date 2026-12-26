@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-s11-v1-s1",
+ "summary": "record out-of-tree no-op gotcha f698f03b s11 re-route to wake",
+ "bump": "patch"
+}
