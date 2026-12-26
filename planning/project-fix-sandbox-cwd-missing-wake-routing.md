@@ -40,3 +40,20 @@ The fix belongs in wake, not in this tree:
 This committed record is what lets the section pass the gate. Nothing in the
 product tree changes, and no in-tree regression test can reproduce a wake
 pool state. Do not patch g3-toolkit to clear this gotcha.
+
+## Re-dispatch: runebook 428028be s23 (2026-12-24)
+
+The same gotcha (signature d5950854) was filed again by the next runebook
+walk. A scratch reproduction confirms why: `kb_heal.outage_reason_code`
+classifies the refusal as transient `cwd-missing`, yet
+`kb_project_fix.file_defect(..., dry_run=True)` still returns "would mint +
+summon start". `file_defect` never applies `TRANSIENT_OUTAGE_REASONS` and
+dedupes signatures only within the open runebook, so each new walk files
+the signature again.
+
+- RootCause (refines the s18 one): spindle_g3_toolkit RootCause
+  project-fix-files-transient-sandbox-refusal-gotcha-kb-heal-a-915d8ad4
+- Fix location, in wake: `kb/kb_project_fix.py::file_defect`, `_file_locked`.
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-99b2ec5e.
+
+Still no product edit in g3-toolkit.

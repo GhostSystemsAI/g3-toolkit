@@ -65,3 +65,31 @@ no I-73 host override beside `_I46_HOST_RE`. The wake tree is read-only
 from this pool. No regression test can live in g3-toolkit because the
 mechanism is not in this tree. The fix stays wake-owned; this entry is the
 round record, and findings name the wake paths.
+
+## Round s5-v1 s1 (2026-12-24)
+
+Third re-dispatch of the same gotcha. Re-checked wake at dispatch: the
+`conductord._NO_OP_ALLOWED_RE` regex is unchanged (conductord.py:519),
+`kb_project_fix.render_sections` still emits the RCA section as
+`kb:kind code` (kb_project_fix.py:122), and `kb_heal.heal_route` still
+reroutes only I-46 (`_I46_HOST_RE`). Run against the s5-v1 brief text, the
+regex does not match, so a commit-free report would be rejected again. The
+fix stays wake-owned. This entry is the committed round record.
+
+- RootCause: spindle_g3_toolkit RootCause
+  i73-runebook-rca-section-emitted-kind-code-without-no-op-all-cd74804b
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-c7dfa102
+- Dependency question: spindle_g3_toolkit Question question-027dd275
+
+## Round s3-v1 s1 (2026-12-24)
+
+Re-dispatch of gotcha d74d58c6 under runebook 428028be. Reproduced against
+wake at dispatch: `Conductor._empty_code_reason` on a commit-free outcome with
+this section's text returns "no explicit no-op verdict" without verdict
+fields and "its no-op verdict is not allowed by this section" with them.
+Wake is unchanged since s4-v2.
+
+- RootCause (refines 887cd42a): spindle_g3_toolkit RootCause
+  i73-gotcha-runebook-rca-section-still-kind-code-without-no-o-bda5ce85
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-c203ff87
+- Dependency question: spindle_g3_toolkit Question question-19c086c8
