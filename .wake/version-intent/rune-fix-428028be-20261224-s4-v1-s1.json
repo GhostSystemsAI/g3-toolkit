@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-428028be-20261224-s4-v1-s1",
+ "summary": "Round record: I-73 no-op gotcha d74d58c6 re-checked, fix stays wake-owned",
+ "bump": "patch"
+}
