@@ -57,3 +57,13 @@ the signature again.
 - Wake heal receipt: revenant_kb Failure heal-worker-finding-99b2ec5e.
 
 Still no product edit in g3-toolkit.
+
+## Re-dispatch: runebook 428028be s24 (2026-12-24)
+
+Filed a third time, inside the same runebook that carried s23. Re-checked
+the wake tree at this dispatch: `kb_project_fix.file_defect` still has no
+`outage_reason_code` / `TRANSIENT_OUTAGE_REASONS` guard ahead of
+`hold_reason`, so the transient `cwd-missing` refusal is still minted as
+code work. The fix location is unchanged and is read-only from this pool:
+`/GSystems/src/specter-revenant/wake/src/kb/kb_project_fix.py::file_defect`.
+Re-routed to wake as a worker finding. Still no product edit in g3-toolkit.
