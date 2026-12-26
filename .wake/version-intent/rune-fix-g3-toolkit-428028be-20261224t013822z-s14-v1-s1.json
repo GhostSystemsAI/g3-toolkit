@@ -1,0 +1,5 @@
+{
+ "section": "rune-fix-g3-toolkit-428028be-20261224t013822z-s14-v1-s1",
+ "summary": "test(explorer): port the lazy layout-engine teardown-race fence test to main",
+ "bump": "patch"
+}

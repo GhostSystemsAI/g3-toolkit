@@ -55,3 +55,12 @@ RootCause runebook-routed-root-cause-section-cannot-close-commit-free-bfcaec28
 (a second mint was refused as a duplicate). Re-routed to wake as heal
 receipt revenant_kb Failure heal-worker-finding-7d1b3e72; dependency
 question spindle_g3_toolkit Question question-1124bdaf. No product edit.
+
+## Section s12-v1 s1 (2026-12-24)
+
+Re-dispatched for the same gotcha (fifth dispatch). The wake tree is still
+mounted read-only here (EROFS). `_NO_OP_ALLOWED_RE` at
+`weaverd/conductord.py:519` does not match this section's brief text, so
+`_empty_code_reason` still has no accepted commit-free close. The live
+RootCause is unchanged (bfcaec28). Routed again as a finding naming
+`weaverd/conductord.py`. No product edit.

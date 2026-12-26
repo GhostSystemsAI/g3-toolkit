@@ -30,6 +30,19 @@ afterEach(() => {
 });
 
 describe("ExplorerShell", () => {
+  // Fence for the teardown race the beforeAll closes: a render's map
+  // layout must settle inside the current task, so a synchronous test
+  // never ends with the engine import still in flight. Cold (engine not
+  // yet imported) the layout loses this race to a macrotask; warm it
+  // wins.
+  it("settles a map layout before the next macrotask once the engine is loaded", async () => {
+    const winner = await Promise.race([
+      computeMapLayout(SAMPLE_TRACE, SAMPLE_ARRANGEMENT).then(() => "layout"),
+      new Promise<string>((r) => setTimeout(() => r("macrotask"), 0)),
+    ]);
+    expect(winner).toBe("layout");
+  });
+
   it("opens on Transponder as a SysML block for the systems-engineer profile", () => {
     render(<ExplorerShell onBack={() => {}} />);
     const svg = screen.getByTestId("mx-entity-svg");

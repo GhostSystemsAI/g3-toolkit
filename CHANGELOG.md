@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 2026-12-24 (ExplorerShell teardown-race fence, fix 428028be)
+
+- test: `ExplorerShell.test.tsx` now fences the lazy layout-engine
+  teardown race that its `beforeAll` warm-up closes: a map layout must
+  settle before the next macrotask once the structural engine is
+  loaded. Without the warm-up it fails (`Received: "macrotask"`). The
+  fence was written in an earlier round (26155e1) but only the warm-up
+  reached main.
+
 ### 2026-12-23 (kosmeo tree roots where the edges agree, fix 428028be)
 
 - core: `KosmeoLayoutOptions.mainNode` (node id) passes kosmeo's

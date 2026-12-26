@@ -38,6 +38,18 @@ covers it, so no second one was minted (the dedup gate matched it at 84%):
 
 Nothing in this tree changes. Do not patch g3-toolkit to clear this gotcha.
 
+## Re-dispatch s9-v1 s1 (2026-12-24)
+
+Reproduced again on wake HEAD 08397c810 with the same probe: the rendered
+section text does not match `_NO_OP_ALLOWED_RE`, and `_empty_code_reason`
+rejects both a bare empty success and `verdict: no-op`. The wake fix has not
+landed. No new RootCause (887cd42a still covers it).
+
+- Wake heal receipt: revenant_kb Failure heal-worker-finding-ca3a6882
+- Discovery: spindle_g3_toolkit Discovery
+  empty-code-gotcha-still-reproduces-on-wake-08397c810-b39fdd29
+- Dependency question: spindle_g3_toolkit Question question-1025c07e
+
 ## s10 re-dispatch (428028be s10, 2026-12-24)
 
 Third dispatch of the same project-fix signature (718c07d1b1c45722) after a
