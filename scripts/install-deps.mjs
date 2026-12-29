@@ -30,6 +30,8 @@
 //        inside this checkout)
 //   G3T_PNPM_OVERLAY_STORE=<dir>  overlay location (default:
 //   $WEAVER_JOB_DIR/work/pnpm-store in a pool worker, else a temp dir)
+//   COREPACK_HOME=<dir>  used as given; when unset and corepack's default
+//   home is not writable, a scratch one is used (withWritableCorepackHome)
 
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -150,6 +152,66 @@ export function overlayRoot(env = process.env) {
   return fs.mkdtempSync(path.join(os.tmpdir(), "g3t-pnpm-overlay-"));
 }
 
+/** Where corepack keeps package managers when COREPACK_HOME is unset. */
+function defaultCorepackHome(env, home) {
+  const cache =
+    env.XDG_CACHE_HOME ??
+    env.LOCALAPPDATA ??
+    path.join(home, process.platform === "win32" ? "AppData/Local" : ".cache");
+  return path.join(cache, "node", "corepack");
+}
+
+/**
+ * env with a COREPACK_HOME corepack can write. Corepack downloads the pinned
+ * pnpm into $HOME/.cache/node/corepack and dies on the mkdir when a sandbox
+ * mounts $HOME read-only or lacks it. An explicit COREPACK_HOME or a writable
+ * default is left alone. Otherwise the home moves to $WEAVER_JOB_DIR/work/corepack
+ * in a pool worker, else a temp dir, with every version already in the default
+ * home linked in, so an offline sandbox keeps the pnpm it has.
+ */
+export function withWritableCorepackHome(
+  env = process.env,
+  home = os.homedir(),
+) {
+  if (env.COREPACK_HOME) return env;
+  const source = defaultCorepackHome(env, home);
+  try {
+    // v1 is corepack's install folder and the parent of its download dirs.
+    // Probe the nearest directory that exists rather than creating it:
+    // node's recursive mkdir spins forever under a home it cannot create
+    // in a filesystem that answers ENOENT (/proc).
+    let dir = path.resolve(source, "v1");
+    while (!fs.existsSync(dir)) dir = path.dirname(dir);
+    const probe = fs.mkdtempSync(path.join(dir, ".g3t-probe-"));
+    fs.rmSync(probe, { recursive: true, force: true });
+    return env;
+  } catch {
+    // Any failure here (EROFS, EACCES, ENOENT) would fail corepack too.
+  }
+  const target = env.WEAVER_JOB_DIR
+    ? path.join(env.WEAVER_JOB_DIR, "work", "corepack")
+    : fs.mkdtempSync(path.join(os.tmpdir(), "g3t-corepack-"));
+  const managers = path.join(source, "v1");
+  fs.mkdirSync(path.join(target, "v1"), { recursive: true });
+  for (const name of readdirOrEmpty(managers)) {
+    for (const version of readdirOrEmpty(path.join(managers, name))) {
+      const link = path.join(target, "v1", name, version);
+      if (fs.existsSync(link)) continue;
+      fs.mkdirSync(path.dirname(link), { recursive: true });
+      fs.symlinkSync(path.join(managers, name, version), link);
+    }
+  }
+  return { ...env, COREPACK_HOME: target };
+}
+
+function readdirOrEmpty(dir) {
+  try {
+    return fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+}
+
 /** Directories searched for a bare command name. */
 function pathDirs(env) {
   return (env.PATH ?? "").split(path.delimiter).filter(Boolean);
@@ -256,8 +318,10 @@ export function main(args) {
     return 1;
   }
   // Shebang launchers (corepack, pnpm.cjs) need `node` on PATH.
+  // A PATH `pnpm` can itself be a corepack shim, so this is not limited to
+  // the corepack candidate.
   const childEnv = {
-    ...process.env,
+    ...withWritableCorepackHome(),
     PATH: [path.dirname(process.execPath), process.env.PATH]
       .filter(Boolean)
       .join(path.delimiter),

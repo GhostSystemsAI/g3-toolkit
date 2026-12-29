@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2026-12-29 (install-deps gives corepack a writable home, fix 428028be)
+
+- build: `scripts/install-deps.mjs` failed when pnpm came from corepack
+  and `$HOME/.cache/node/corepack` could not be created or written
+  (sandboxed workers). It now points `COREPACK_HOME` at job scratch, or a
+  temp dir, and links in the pnpm versions the default home already
+  holds. An explicit `COREPACK_HOME` and a writable default are unchanged.
+
 ### 2026-12-24 (ExplorerShell teardown-race fence, fix 428028be)
 
 - test: `ExplorerShell.test.tsx` now fences the lazy layout-engine
