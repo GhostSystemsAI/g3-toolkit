@@ -15,6 +15,10 @@ export function buildOverlayStore(
   overlayRoot: string,
 ): string;
 export function overlayRoot(env?: Record<string, string | undefined>): string;
+export function withWritableCorepackHome(
+  env?: Record<string, string | undefined>,
+  home?: string,
+): Record<string, string | undefined>;
 export type PnpmLauncher = { cmd: string; prefix: string[]; source: string };
 export function pnpmCandidates(
   env?: Record<string, string | undefined>,
