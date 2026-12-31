@@ -7,9 +7,17 @@
  * Playwright (tests/e2e/).
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
 import { StrictMode } from "react";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import { UGM } from "@g3-toolkit/core";
 import { useSelectionStore } from "../../state/selection-store";
 import { useEmphasisStore } from "../../state/emphasis-store";
@@ -972,4 +980,162 @@ describe("preset layouts never animate (issue #27)", () => {
       useThemeStore.getState().setTheme("light");
     });
   });
+});
+
+// A layout with animate:false runs to completion INSIDE the cytoscape
+// constructor, so its layoutstop fires before the component can listen.
+// mockCy never runs a layout, so these tests hand the component a real
+// headless instance (jsdom has no canvas 2D context for a rendered one).
+describe("a layoutstop emitted inside the constructor is not lost", () => {
+  type Options = cytoscapeMock.CytoscapeOptions;
+  const constructor = vi.mocked(
+    cytoscapeMock as unknown as (options: Options) => cytoscapeMock.Core,
+  );
+  let realCytoscape: typeof cytoscapeMock;
+
+  beforeAll(async () => {
+    realCytoscape = (
+      await vi.importActual<{ default: typeof cytoscapeMock }>("cytoscape")
+    ).default;
+    const fcose = await vi.importActual<{ default: cytoscapeMock.Ext }>(
+      "cytoscape-fcose",
+    );
+    realCytoscape.use(fcose.default);
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Seeded, so the initial scatter and fcose's spectral draft (and
+    // with them the routes) are the same on every run.
+    let seed = 7;
+    vi.spyOn(Math, "random").mockImplementation(() => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    });
+    constructor.mockImplementation((options) =>
+      realCytoscape({
+        ...options,
+        container: undefined,
+        headless: true,
+        styleEnabled: true,
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.mocked(Math.random).mockRestore();
+    constructor.mockImplementation(
+      () => mockCy as unknown as cytoscapeMock.Core,
+    );
+  });
+
+  // K5: whatever the layout, some pair is off-axis, so orthogonal
+  // routing has a bend to stamp.
+  const graph = (): UGM => {
+    const ugm = new UGM();
+    const ids = ["a", "b", "c", "d", "e"];
+    for (const id of ids) ugm.addNode(id, { types: ["T"], properties: {} });
+    ids.forEach((s, i) => {
+      for (const t of ids.slice(i + 1)) ugm.addEdge(s, t, { type: "rel" });
+    });
+    return ugm;
+  };
+  const ROUTES = { mode: "orthogonal" } as const;
+
+  const positions = (cy: cytoscapeMock.Core) =>
+    Object.fromEntries(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+  const routes = (cy: cytoscapeMock.Core) =>
+    Object.fromEntries(
+      cy
+        .edges()
+        .filter((e) => e.data("_segDist") !== undefined)
+        .map((e) => [
+          e.id(),
+          [e.data("_segDist") as string, e.data("_segWeight") as string],
+        ]),
+    );
+  const layoutNames = () =>
+    constructor.mock.calls.map(([options]) => options.layout?.name);
+
+  /** Mounts a canvas and records what a host sees from onReady. */
+  const mount = (layout: string, animate: boolean) => {
+    const ugm = graph();
+    const instances: cytoscapeMock.Core[] = [];
+    const heard = vi.fn();
+    const callerStop = vi.fn();
+    const element = (edgeStyle?: "straight") => (
+      <CytoscapeCanvas
+        ugm={ugm}
+        layout={layout}
+        animate={animate}
+        animationDuration={20}
+        layoutOptions={{ stop: callerStop }}
+        routeEdges={ROUTES}
+        edgeStyle={edgeStyle}
+        onReady={(cy) => {
+          instances.push(cy);
+          cy.one("layoutstop", heard);
+        }}
+      />
+    );
+    const { rerender } = render(element());
+    return {
+      cy: () => instances.at(-1)!,
+      instances,
+      heard,
+      callerStop,
+      rebuild: () => rerender(element("straight")),
+    };
+  };
+
+  describe.each(["fcose", "cose", "grid"])("layout=%s", (layout) => {
+    it("animate=false routes on mount and announces the stop once", () => {
+      const { cy, heard, callerStop } = mount(layout, false);
+      expect(layoutNames()).toEqual([layout]);
+      expect(Object.keys(routes(cy()))).not.toHaveLength(0);
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(callerStop).toHaveBeenCalledTimes(1);
+    });
+
+    it("animate=false keeps positions and routes across an edgeStyle rebuild", () => {
+      const { cy, instances, rebuild } = mount(layout, false);
+      const placed = positions(cy());
+      const routed = routes(cy());
+      expect(Object.keys(routed)).not.toHaveLength(0);
+
+      rebuild();
+
+      expect(instances).toHaveLength(2);
+      expect(layoutNames()).toEqual([layout, "preset"]);
+      expect(positions(cy())).toEqual(placed);
+      expect(routes(cy())).toEqual(routed);
+    });
+
+    it("animate=true announces and routes nothing before layoutstop", async () => {
+      const { cy, heard, callerStop } = mount(layout, true);
+      expect(heard).not.toHaveBeenCalled();
+      expect(callerStop).not.toHaveBeenCalled();
+      expect(routes(cy())).toEqual({});
+
+      await waitFor(() => {
+        expect(heard).toHaveBeenCalledTimes(1);
+        expect(Object.keys(routes(cy()))).not.toHaveLength(0);
+      });
+    });
+  });
+
+  // Not cose: its animated run keeps stepping after cy.destroy() and
+  // throws from a later frame, which is not what this test is about.
+  it.each(["fcose", "grid"])(
+    "animate=true, layout=%s: a rebuild before layoutstop lays out again",
+    (layout) => {
+      const { cy, heard, rebuild } = mount(layout, true);
+      // An unsettled instance has no positions worth replaying, so the
+      // rebuild must not turn into a preset.
+      rebuild();
+      expect(layoutNames()).toEqual([layout, layout]);
+      expect(heard).not.toHaveBeenCalled();
+      expect(routes(cy())).toEqual({});
+    },
+  );
 });
