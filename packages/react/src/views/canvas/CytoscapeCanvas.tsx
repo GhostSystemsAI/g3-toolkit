@@ -1035,10 +1035,13 @@ export interface CytoscapeCanvasProps {
    *  initial layout was STARTED. A `preset` layout (the `layout` prop,
    *  a structural scene, or the LR-45 same-graph replay) is never
    *  animated and has therefore FINISHED by then, so positions set
-   *  here hold; nothing moves them afterwards. A force layout (fcose,
-   *  cose) is asynchronous and still running when this fires, so
+   *  here hold; nothing moves them afterwards. An animated force
+   *  layout (fcose, cose) is still running when this fires, so
    *  positions set here are overwritten when it settles; do
-   *  post-layout work on `cy.one("layoutstop", ...)` instead. */
+   *  post-layout work on `cy.one("layoutstop", ...)` instead. That
+   *  listener also fires when the force layout is NOT animated and so
+   *  finished inside the constructor: the canvas re-emits the missed
+   *  `layoutstop` right after this callback returns. */
   onReady?: (cy: Core) => void;
   /** CSS class for the container div. */
   className?: string;
@@ -2277,6 +2280,14 @@ export function CytoscapeCanvas({
   // layoutstop/free listener of its own (upstream issue #40 contract).
   const routingWiredRef = useRef<Core | null>(null);
   const routingWireRef = useRef<(() => void) | null>(null);
+  // What the init path already routed (a layout that finished in the
+  // constructor), so the routeEdges effect of the same commit does not
+  // repeat the pass.
+  const initRoutedRef = useRef<{
+    cy: Core;
+    routeEdges: unknown;
+    ugm: UGM;
+  } | null>(null);
   // Live prop reads from within listeners attached once at init (edge/bg
   // tap handlers). Prop changes must not require a canvas re-init.
   const edgeClickIsolateRef = useRef(edgeClickIsolate);
@@ -2660,6 +2671,16 @@ export function CytoscapeCanvas({
       }
     }
 
+    // A layout that does not animate runs, and emits layoutstop, INSIDE
+    // the constructor, before anything can listen on `cy`. The layout's
+    // own `stop` option is the one hook that sees it; the missed event
+    // is made up for after onReady, below.
+    let constructing = true;
+    let stoppedInConstructor = false;
+    let stoppedLayout: unknown;
+    const callerStop = (
+      layoutOptionsRef.current as { stop?: unknown } | undefined
+    )?.stop;
     const cy = cytoscape({
       container: containerRef.current,
       elements: safeElements,
@@ -2729,17 +2750,27 @@ export function CytoscapeCanvas({
         // settlement claim below true: a preset layout finishes inside
         // the constructor only when it does not animate.
         ...(layoutName === "preset" ? { fit: false, animate: false } : {}),
+        stop: (evt?: { layout?: unknown }) => {
+          if (constructing) {
+            stoppedInConstructor = true;
+            stoppedLayout = evt?.layout;
+          }
+          if (typeof callerStop === "function") callerStop(evt);
+        },
       } as cytoscape.LayoutOptions,
     });
+    constructing = false;
 
     // Layout settlement (see layoutSettledRef). A preset layout places
     // every node from geometry we already hold and, never animated (the
     // override above), finishes inside the constructor, so it is
-    // settled on arrival and onReady's position guarantee holds;
-    // anything else runs asynchronously and is settled at layoutstop.
+    // settled on arrival and onReady's position guarantee holds. So is
+    // any other layout that stopped in the constructor (animate:false,
+    // which every prefers-reduced-motion user gets); an animated one
+    // runs asynchronously and is settled at layoutstop.
     // `one` is deliberate: the first completion is what makes the
     // camera meaningful, and later reheats keep it settled.
-    layoutSettledRef.current = layoutName === "preset";
+    layoutSettledRef.current = layoutName === "preset" || stoppedInConstructor;
     if (!layoutSettledRef.current) {
       cy.one("layoutstop", () => {
         layoutSettledRef.current = true;
@@ -3115,6 +3146,21 @@ export function CytoscapeCanvas({
     // Bugfix 3: read from ref (see comment near onReadyRef above)
     onReadyRef.current?.(cy);
 
+    // Make up for a layoutstop emitted inside the constructor. After
+    // onReady, so listeners the host attached there hear it and routing
+    // reads any positions the host set. A preset layout is documented as
+    // finished when onReady fires, so it is not re-announced; it only
+    // needs the routing pass a rebuild would otherwise drop.
+    if (stoppedInConstructor && !structural && !cy.destroyed()) {
+      const routeCfg = routeEdgesRef.current;
+      if (layoutName !== "preset") {
+        cy.emit({ type: "layoutstop", layout: stoppedLayout } as never);
+      } else if (routeCfg) {
+        runCanvasEdgeRouting(cy, resolveRouteCfg(routeCfg));
+      }
+      if (routeCfg) initRoutedRef.current = { cy, routeEdges: routeCfg, ugm };
+    }
+
     // Structural scenes: ports are top-level siblings (so they sit
     // outside their container), so reattach the drag-along that
     // compound children get for free.
@@ -3309,6 +3355,8 @@ export function CytoscapeCanvas({
     : "";
   useEffect(() => {
     const cy = cyRef.current;
+    const initRouted = initRoutedRef.current;
+    initRoutedRef.current = null;
     if (!cy) return;
     if (routeEdges) {
       // First enable on this instance: attach the layoutstop/drag
@@ -3321,6 +3369,12 @@ export function CytoscapeCanvas({
       // Scale demo's first-visit flash. Prop flips AFTER settle still
       // route immediately (the intended change-handler behavior).
       if (!layoutSettledRef.current) return;
+      if (
+        initRouted?.cy === cy &&
+        initRouted.routeEdges === routeEdges &&
+        initRouted.ugm === ugm
+      )
+        return;
       runCanvasEdgeRouting(cy, resolveRouteCfg(routeEdges));
     } else {
       // Clear any previously stamped routing data so edges revert.

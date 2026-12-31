@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### 2026-12-31 (canvas hears a layout that finishes in the constructor, fix ffad07b2)
+
+- react: `CytoscapeCanvas` with `animate={false}` (every
+  `prefers-reduced-motion` user) and a non-preset layout never routed
+  its edges. Such a layout emits `layoutstop` inside the cytoscape
+  constructor, before any listener exists, so the canvas also never
+  counted as settled: camera and position capture and the initial
+  label-collision pass were skipped too. The init path now detects the
+  stop through the layout's `stop` option (a caller's own
+  `layoutOptions.stop` still runs) and re-emits `layoutstop` once after
+  `onReady`, so host listeners attached there fire as documented. A
+  same-graph preset rebuild (an `edgeStyle` change, say) now keeps its
+  routed edges.
+
 ### 2026-12-29 (install-deps gives corepack a writable home, fix 428028be)
 
 - build: `scripts/install-deps.mjs` failed when pnpm came from corepack
