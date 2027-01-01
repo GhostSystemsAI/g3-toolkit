@@ -311,6 +311,39 @@ describe("IOP-002 ELK import", () => {
     });
   });
 
+  it.each([
+    ["the short key", { "elk.port.side": "WEST" }, "WEST"],
+    [
+      "the full id when both are present",
+      { "elk.port.side": "WEST", "org.eclipse.elk.port.side": "EAST" },
+      "EAST",
+    ],
+  ])("reads a port side from %s", (_label, layoutOptions, side) => {
+    const { document } = importElkJson({
+      id: "root",
+      children: [{ id: "n", ports: [{ id: "n.p", layoutOptions }] }],
+    });
+    expect(document.nodes[0]!.ports).toEqual([{ id: "n.p", side }]);
+  });
+
+  it.each(["elk.port.side", "org.eclipse.elk.port.side"])(
+    "a non-compass %s value yields no side",
+    (key) => {
+      const { document } = importElkJson({
+        id: "root",
+        children: [
+          {
+            id: "n",
+            ports: [{ id: "n.p", layoutOptions: { [key]: "UNDEFINED" } }],
+          },
+        ],
+      });
+      const port = document.nodes[0]!.ports![0]!;
+      expect(port.id).toBe("n.p");
+      expect(port.side).toBeUndefined();
+    },
+  );
+
   it("hyperedges and routing sections are diagnosed, not silently dropped", () => {
     const { diagnostics } = importElkJson({
       id: "root",
