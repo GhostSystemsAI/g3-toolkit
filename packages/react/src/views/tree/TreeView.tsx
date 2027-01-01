@@ -179,6 +179,9 @@ interface TreeNode {
   hasChildren: boolean;
   /** Children in the hierarchy, before the filter. */
   childCount: number;
+  /** Siblings at this level including any the working-set limit left
+   *  out, so `aria-setsize` stays the true size when a level is cut. */
+  setSize: number;
   /** Expanded per the seed/toggle state. `children` may still be
    *  empty when the working-set limit cut the build short. */
   expanded: boolean;
@@ -492,7 +495,9 @@ export function TreeView({
   }, [filter, structure, ugm]);
 
   // Build the forest (DFS, working-set limit over ROWS, so a node
-  // placed twice counts twice).
+  // placed twice counts twice). The limit is tested before EVERY row,
+  // roots included: testing it once per parent let a parent entered
+  // under the limit build all its children, however many.
   const forest = useMemo((): TreeNode[] => {
     if (structure.rootKeys.length === 0) return [];
     let rowCount = 0;
@@ -500,7 +505,17 @@ export function TreeView({
     const isExpanded = (key: string): boolean =>
       seedKeys.has(key) !== toggledKeys.has(key);
 
-    function build(placed: PathRow): TreeNode {
+    function buildLevel(keys: string[]): TreeNode[] {
+      const out: TreeNode[] = [];
+      for (const k of keys) {
+        if (rowCount >= limit) break;
+        const placed = structure.rows.get(k);
+        if (placed) out.push(build(placed, keys.length));
+      }
+      return out;
+    }
+
+    function build(placed: PathRow, setSize: number): TreeNode {
       rowCount++;
       const key = placed.key;
       const row = rowOf(ugm, placed.id);
@@ -517,26 +532,18 @@ export function TreeView({
         depth: placed.depth,
         hasChildren: childKeys.length > 0,
         childCount: placed.childKeys.length,
+        setSize,
         expanded,
         lockedOpen,
         group: isGroup?.(row) ?? false,
-        children:
-          expanded && rowCount < limit
-            ? childKeys.flatMap((c) => {
-                const child = structure.rows.get(c);
-                return child ? [build(child)] : [];
-              })
-            : [],
+        children: expanded ? buildLevel(childKeys) : [],
       };
     }
 
     const shown = filterState
       ? structure.rootKeys.filter((r) => filterState.keep.has(r))
       : structure.rootKeys;
-    return shown.flatMap((r) => {
-      const root = structure.rows.get(r);
-      return root ? [build(root)] : [];
-    });
+    return buildLevel(shown);
   }, [ugm, structure, seedKeys, toggledKeys, workingSet, filterState, isGroup]);
 
   const toggleExpand = useCallback(
@@ -841,7 +848,6 @@ export function TreeView({
               key={root.key}
               density={density}
               node={root}
-              setSize={forest.length}
               posInSet={i + 1}
               showType={showType}
               activeKey={activeKey}
@@ -863,7 +869,6 @@ export function TreeView({
 
 interface TreeNodeRowProps {
   node: TreeNode;
-  setSize: number;
   posInSet: number;
   showType: boolean;
   /** The roving tab stop (a path key). */
@@ -880,7 +885,6 @@ interface TreeNodeRowProps {
 
 function TreeNodeRow({
   node,
-  setSize,
   posInSet,
   showType,
   activeKey,
@@ -913,7 +917,7 @@ function TreeNodeRow({
       role="treeitem"
       aria-label={node.row.label}
       aria-level={node.depth + 1}
-      aria-setsize={setSize}
+      aria-setsize={node.setSize}
       aria-posinset={posInSet}
       // An expand-only row carries no aria-selected at all: the ARIA
       // tree pattern makes the attribute optional, and "false" on a
@@ -1004,7 +1008,6 @@ function TreeNodeRow({
               density={density}
               key={child.key}
               node={child}
-              setSize={node.children.length}
               posInSet={i + 1}
               showType={showType}
               activeKey={activeKey}
