@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 2027-01-01 (structural spacing defaults resolve once, fix b754d361)
+
+- core: `layoutStructural` laid out at `spacing` 24 and `layerSpacing` 64
+  when they were unset, while the docs and the layout cache key said 60
+  and `spacing + 20`. The defaults now resolve in one place and match the
+  docs. **Default structural layouts get wider**: siblings sit 60 apart
+  (was 24) and layers 80 (was 64), the corridor-widening cap follows at
+  240 (was 192), and setting only `spacing` now moves the layer gap too.
+  `{}` and `{ spacing: 60 }` no longer share a cache entry while meaning
+  different geometry. To keep the old look, pass
+  `{ spacing: 24, layerSpacing: 64 }`.
+
 ### 2027-01-01 (TreeView holds its row limit, fix b754d361)
 
 - react: `TreeView` tested the working-set limit once per parent, so a
