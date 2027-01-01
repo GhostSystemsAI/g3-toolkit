@@ -153,8 +153,8 @@ describe("g3tLayoutStructural: per-corridor gap widening", () => {
     );
     const layer1Left = geometry.nodes["t"]?.x ?? 0;
     const gap = layer1Left - (layer0Right + 60);
-    // 2 tracks: 2*8+16 = 32 < baseGap 64 -> gap == baseGap 64.
-    expect(gap).toBe(64);
+    // 2 tracks: 2*8+16 = 32 < baseGap 80 -> gap == baseGap 80.
+    expect(gap).toBe(80);
   });
 
   it("high fan-in widens the corridor above baseGap", () => {
@@ -169,7 +169,7 @@ describe("g3tLayoutStructural: per-corridor gap widening", () => {
     );
     const layer1Left = geometry.nodes["t"]?.x ?? 0;
     const gap = layer1Left - layer0Right;
-    // 12 tracks: 12*8 + 16 = 112, below cap (3*64=192) -> gap 112.
+    // 12 tracks: 12*8 + 16 = 112, below cap (3*80=240) -> gap 112.
     expect(gap).toBe(112);
   });
 
@@ -185,8 +185,8 @@ describe("g3tLayoutStructural: per-corridor gap widening", () => {
     );
     const layer1Left = geometry.nodes["t"]?.x ?? 0;
     const gap = layer1Left - layer0Right;
-    // 40 tracks: 40*8 + 16 = 336, capped at 3*64 = 192.
-    expect(gap).toBe(192);
+    // 40 tracks: 40*8 + 16 = 336, capped at 3*80 = 240.
+    expect(gap).toBe(240);
   });
 });
 
