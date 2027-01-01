@@ -13,6 +13,10 @@
  *     returned.
  *   - Node id set is preserved (reposition only), so callers can apply
  *     positions without breaking the canvas "same input graph" contract.
+ *   - A move never lands a box on an occupied one: a candidate whose
+ *     moved box overlaps any other box is refused, whatever it does to
+ *     the crossing count. Touching edges are allowed. Overlaps already
+ *     in the input may remain.
  *   - Deterministic for a fixed seed.
  *   - Wall-clock bounded: default 350 ms (A54 budget).
  */
@@ -89,6 +93,30 @@ interface NodeState {
 
 function centerOf(n: NodeState): { x: number; y: number } {
   return { x: n.x + n.width / 2, y: n.y + n.height / 2 };
+}
+
+/**
+ * True when two boxes share area or the same center. The center test is
+ * what catches zero-size boxes, which have no area to share.
+ */
+function boxesCollide(a: NodeState, b: NodeState): boolean {
+  const ca = centerOf(a);
+  const cb = centerOf(b);
+  const dx = Math.abs(ca.x - cb.x);
+  const dy = Math.abs(ca.y - cb.y);
+  if (dx === 0 && dy === 0) return true;
+  return dx < (a.width + b.width) / 2 && dy < (a.height + b.height) / 2;
+}
+
+/** True when `moved` sits on any other box in the scene. */
+function isOccupied(
+  moved: NodeState,
+  nodes: ReadonlyMap<string, NodeState>,
+): boolean {
+  for (const other of nodes.values()) {
+    if (other !== moved && boxesCollide(moved, other)) return true;
+  }
+  return false;
 }
 
 function buildMetricsEdges(
@@ -263,7 +291,15 @@ export function optimizePlacement(
       other.y = nodeCenter.y - other.height / 2;
     }
 
-    const candidate = countCrossings(buildMetricsEdges(state, edges));
+    // Crossings alone reward collapse: a node dropped onto its neighbor
+    // has a zero-length edge that crosses nothing. Refuse those moves.
+    const swapped = swappedId ? state.get(swappedId) : undefined;
+    const refused =
+      isOccupied(node, state) ||
+      (swapped !== undefined && isOccupied(swapped, state));
+    const candidate = refused
+      ? Infinity
+      : countCrossings(buildMetricsEdges(state, edges));
 
     if (candidate < bestCrossings) {
       bestCrossings = candidate;
@@ -273,12 +309,9 @@ export function optimizePlacement(
       // Reject: roll back.
       node.x = backup.x;
       node.y = backup.y;
-      if (swappedId && swappedBackup) {
-        const other = state.get(swappedId);
-        if (other) {
-          other.x = swappedBackup.x;
-          other.y = swappedBackup.y;
-        }
+      if (swapped && swappedBackup) {
+        swapped.x = swappedBackup.x;
+        swapped.y = swappedBackup.y;
       }
       noImprove++;
     }
