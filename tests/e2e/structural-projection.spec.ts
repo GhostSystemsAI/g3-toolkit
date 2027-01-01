@@ -141,7 +141,7 @@ test.describe("structural projection: drawn bounds == geometry box", () => {
         .sort()
         .join("|"),
     );
-    await page.getByText("SmallSat Internal").click();
+    await page.getByRole("button", { name: "IBD SmallSat Internal" }).click();
     // Wait for the SCENE to actually swap (different node-id set),
     // not for a shape predicate the new scene might never satisfy.
     await page.waitForFunction(
