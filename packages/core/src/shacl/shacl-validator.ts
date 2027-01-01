@@ -154,6 +154,19 @@ function focusNodesOf(ugm: UGM, shape: ShaclShape): Set<string> {
   return focus;
 }
 
+/**
+ * The distinct values a node carries for one path. An array is a
+ * multi-valued property, so each element is a value; absent, null and
+ * blank entries are not values. Distinct because SHACL counts a set of
+ * value nodes, so a repeated value counts once.
+ */
+function valuesOf(raw: unknown): unknown[] {
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  return [
+    ...new Set(list.filter((v) => v !== undefined && v !== null && v !== "")),
+  ];
+}
+
 // ── Validator (function form) ───────────────────────────────────────
 
 // @see R5.5: SHACL validation results
@@ -175,102 +188,118 @@ export function validateShacl(
       const violations: ShaclViolation[] = [];
 
       for (const constraint of shape.properties) {
-        const value = attrs.properties[constraint.path];
-        const exists = value !== undefined && value !== null && value !== "";
+        const values = valuesOf(attrs.properties[constraint.path]);
+        const label = constraint.name ?? constraint.path;
         // sh:severity override: a constraint may declare its result
         // severity; absent, the per-check default applies.
         const sev = (
           dflt: "violation" | "warning" | "info",
         ): "violation" | "warning" | "info" => constraint.severity ?? dflt;
 
-        // minCount
-        if (constraint.minCount !== undefined && constraint.minCount > 0) {
-          if (!exists) {
-            violations.push({
-              path: constraint.path,
-              message: `Required property "${constraint.name ?? constraint.path}" is missing`,
-              severity: sev("violation"),
-            });
-            continue;
-          }
-        }
-
-        if (!exists) continue;
-
-        // datatype
-        if (constraint.datatype) {
-          const actualType = typeof value;
-          let valid = false;
-          switch (constraint.datatype) {
-            case "string":
-              valid = actualType === "string";
-              break;
-            case "number":
-              valid = actualType === "number" && isFinite(value as number);
-              break;
-            case "boolean":
-              valid = actualType === "boolean";
-              break;
-            case "date":
-              valid =
-                actualType === "string" && !isNaN(Date.parse(value as string));
-              break;
-            case "uri":
-              valid =
-                actualType === "string" && (value as string).startsWith("http");
-              break;
-          }
-          if (!valid) {
-            violations.push({
-              path: constraint.path,
-              message: `"${constraint.path}" should be ${constraint.datatype}, got ${actualType}`,
-              severity: sev("violation"),
-            });
-          }
-        }
-
-        // pattern
-        if (constraint.pattern && typeof value === "string") {
-          if (!new RegExp(constraint.pattern).test(value)) {
-            violations.push({
-              path: constraint.path,
-              message: `"${constraint.path}" does not match pattern ${constraint.pattern}`,
-              severity: sev("warning"),
-            });
-          }
-        }
-
-        // minInclusive / maxInclusive
-        if (typeof value === "number") {
-          if (
-            constraint.minInclusive !== undefined &&
-            value < constraint.minInclusive
-          ) {
-            violations.push({
-              path: constraint.path,
-              message: `"${constraint.path}" (${value}) is below minimum ${constraint.minInclusive}`,
-              severity: sev("violation"),
-            });
-          }
-          if (
-            constraint.maxInclusive !== undefined &&
-            value > constraint.maxInclusive
-          ) {
-            violations.push({
-              path: constraint.path,
-              message: `"${constraint.path}" (${value}) exceeds maximum ${constraint.maxInclusive}`,
-              severity: sev("violation"),
-            });
-          }
-        }
-
-        // in (allowed values)
-        if (constraint.in && !constraint.in.includes(value)) {
+        // minCount / maxCount
+        if (
+          constraint.minCount !== undefined &&
+          values.length < constraint.minCount
+        ) {
           violations.push({
             path: constraint.path,
-            message: `"${constraint.path}" value "${value}" not in allowed set`,
+            message:
+              values.length === 0
+                ? `Required property "${label}" is missing`
+                : `"${label}" has too few values (${values.length}), minimum ${constraint.minCount}`,
             severity: sev("violation"),
           });
+        }
+        if (
+          constraint.maxCount !== undefined &&
+          values.length > constraint.maxCount
+        ) {
+          violations.push({
+            path: constraint.path,
+            message: `"${label}" has too many values (${values.length}), maximum ${constraint.maxCount}`,
+            severity: sev("violation"),
+          });
+        }
+
+        // The remaining constraints apply to each value on its own.
+        for (const value of values) {
+          // datatype
+          if (constraint.datatype) {
+            const actualType = typeof value;
+            let valid = false;
+            switch (constraint.datatype) {
+              case "string":
+                valid = actualType === "string";
+                break;
+              case "number":
+                valid = actualType === "number" && isFinite(value as number);
+                break;
+              case "boolean":
+                valid = actualType === "boolean";
+                break;
+              case "date":
+                valid =
+                  actualType === "string" &&
+                  !isNaN(Date.parse(value as string));
+                break;
+              case "uri":
+                valid =
+                  actualType === "string" &&
+                  (value as string).startsWith("http");
+                break;
+            }
+            if (!valid) {
+              violations.push({
+                path: constraint.path,
+                message: `"${constraint.path}" should be ${constraint.datatype}, got ${actualType}`,
+                severity: sev("violation"),
+              });
+            }
+          }
+
+          // pattern
+          if (constraint.pattern && typeof value === "string") {
+            if (!new RegExp(constraint.pattern).test(value)) {
+              violations.push({
+                path: constraint.path,
+                message: `"${constraint.path}" does not match pattern ${constraint.pattern}`,
+                severity: sev("warning"),
+              });
+            }
+          }
+
+          // minInclusive / maxInclusive
+          if (typeof value === "number") {
+            if (
+              constraint.minInclusive !== undefined &&
+              value < constraint.minInclusive
+            ) {
+              violations.push({
+                path: constraint.path,
+                message: `"${constraint.path}" (${value}) is below minimum ${constraint.minInclusive}`,
+                severity: sev("violation"),
+              });
+            }
+            if (
+              constraint.maxInclusive !== undefined &&
+              value > constraint.maxInclusive
+            ) {
+              violations.push({
+                path: constraint.path,
+                message: `"${constraint.path}" (${value}) exceeds maximum ${constraint.maxInclusive}`,
+                severity: sev("violation"),
+              });
+            }
+          }
+
+          // in (allowed values)
+          if (constraint.in && !constraint.in.includes(value)) {
+            violations.push({
+              path: constraint.path,
+              message: `"${constraint.path}" value "${value}" not in allowed set`,
+              severity: sev("violation"),
+            });
+          }
         }
       }
 
