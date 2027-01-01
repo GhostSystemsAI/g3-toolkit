@@ -1866,6 +1866,13 @@ const ugm = p.project(rdfGraph);
 p.getSteps(); // inspectable, so a UI can show or toggle steps
 ```
 
+`listCollapse` and `reificationCollapse` declare `folds`, the list
+cells and reified statements they fold away. While such a step is
+enabled, the pipeline withholds those nodes' triples from the steps
+before it, so a type, literal or blank-node step cannot delete them
+first. A custom step that matches on structural nodes can declare
+`folds` the same way.
+
 Edge ids are a function of the triple, not of the projection run.
 Every resource-object triple becomes one edge whose id is
 `tripleEdgeKey(subject, predicate, object)`, the same key the SPARQL

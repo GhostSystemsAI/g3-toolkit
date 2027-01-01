@@ -201,7 +201,10 @@ const SCENARIOS = [
     // MERGE 2026-10-30 (upstream 1.2.0 into the fork line): both ledgers
     // above stack. Measured on the merged tree: 211.0 KB, so 214
     // (about 3 KB headroom, the posture the entries above keep).
-    budget: 214 * 1024,
+    // RAISED 214 -> 216 KB, 2027-01-01 (fix b754d361, the projection
+    // `folds` contract; see the core line in check-bundle-size.mjs).
+    // Measured 214.1 KB. Headroom 1.9 KB.
+    budget: 216 * 1024,
     code: `export * from "@g3-toolkit/core";\n`,
   },
   {
