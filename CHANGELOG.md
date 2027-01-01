@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 2027-01-01 (optimizePlacement refuses a move onto an occupied box, fix b754d361)
+
+- core: `optimizePlacement` scored a move by crossings alone, and a node
+  dropped onto its only neighbor has a zero-length edge that crosses
+  nothing, so an untangle could hide one node under another. A move whose
+  box overlaps any other box, or shares its center, is now refused. This
+  covers centroid moves and swaps of different-sized boxes, and the
+  canvas `relayoutSignal` pass gets it too. Dense scenes can keep a
+  crossing that only an overlap would have removed.
+
 ### 2027-01-01 (UGM.fromJSON rejects a malformed snapshot, fix b754d361)
 
 - core: `UGM.fromJSON` checked only `version`, so a malformed snapshot
