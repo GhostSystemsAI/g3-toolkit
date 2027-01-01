@@ -174,7 +174,12 @@ const BUDGETS = {
   // statements from steps that run before the one folding them, plus the
   // readers in projection/transforms.ts that find those nodes. First-party
   // and needed for the presets to do what R4.2 says. Headroom 1.8 KB.
-  core: 254 * 1024,
+  // 254 -> 256 KB, 2027-01-01 (fix b754d361: optimizePlacement refuses a
+  // move onto an occupied box). Measured 254.2 KB. The growth is the box
+  // collision test and its docblocks in layout/crossing-aware-placement.ts.
+  // First-party; without it an untangle can hide one node under another.
+  // Headroom 1.8 KB.
+  core: 256 * 1024,
   // Core ledger:
   // - 169.0 -> 209 KB, 2026-08-17 (MERGE of ai-agent-guide into
   //   fable-updates). Measured 206.3 KB.
