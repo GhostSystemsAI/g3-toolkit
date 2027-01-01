@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 2027-01-01 (TreeView holds its row limit, fix b754d361)
+
+- react: `TreeView` tested the working-set limit once per parent, so a
+  parent entered under the limit rendered all its children (a root with
+  5,000 children rendered 5,001 rows at the default limit of 1,000), and
+  a forest rendered every root. The limit is now tested before each row,
+  roots included, so the tree never renders more rows than the limit.
+  Rows are kept in pre-order; `aria-setsize` still reports the full
+  sibling count when a level is cut.
+
 ### 2027-01-01 (optimizePlacement refuses a move onto an occupied box, fix b754d361)
 
 - core: `optimizePlacement` scored a move by crossings alone, and a node
