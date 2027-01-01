@@ -1005,7 +1005,12 @@ a node reached several ways validates once. A `sparql` target selects
 nothing (the toolkit runs no SPARQL; evaluate it in an external engine
 and hand the report over), and a shape with no target at all validates
 nothing. `targetClass` is optional (#67), so a shape targeted only by
-subjects-of needs no placeholder class:
+subjects-of needs no placeholder class.
+
+An array property is multi-valued: `minCount` and `maxCount` count its
+distinct elements, and `datatype`, `pattern`, the range bounds and `in`
+check each element. `null` and `""` are not values, so an empty list
+fails `minCount: 1`.
 
 ```tsx
 import { validateShacl, type ShaclShape } from "@g3-toolkit/core";

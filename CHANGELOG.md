@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 2027-01-01 (validateShacl counts values, fix b754d361)
+
+- core: `validateShacl` never read `maxCount` and checked any `minCount`
+  as "at least one", so a three-value list passed `maxCount: 1` and
+  `minCount: 5`, and an empty list passed `minCount: 1`. Both bounds now
+  count the property's distinct values: an array's elements, or one for
+  a scalar, with `null` and `""` not counted. `datatype`, `pattern`,
+  `minInclusive`, `maxInclusive` and `in` now check each element of an
+  array instead of the array itself. **Graphs with list properties can
+  report different results**: a list of strings now passes
+  `datatype: "string"`, and a list over its `maxCount` now fails.
+
 ### 2027-01-01 (property correlation skips missing values, fix b754d361)
 
 - core: `createPropertyCorrelation` (and `createCentralityVsProperty`,
