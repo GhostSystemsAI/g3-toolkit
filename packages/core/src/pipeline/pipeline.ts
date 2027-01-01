@@ -244,19 +244,27 @@ export function createEdgeTypeBreakdown(): DataPipeline<
 /**
  * Scatter plot: two numeric properties as X and Y axes.
  * Includes OLS trend line via simple-statistics.
+ * A node missing either value (absent, null, or blank) gets no point.
  */
 export function createPropertyCorrelation(
   xKey: string,
   yKey: string,
 ): DataPipeline<ScatterData, PointSetSelection> {
+  // Number() turns null, "" and [] into 0, which would plot a missing value
+  // as a real zero and pull the trend line towards it.
+  const toCoordinate = (raw: unknown): number =>
+    raw === null || raw === undefined || String(raw).trim() === ""
+      ? NaN
+      : Number(raw);
+
   return {
     id: `correlation-${xKey}-${yKey}`,
     name: `${xKey} vs ${yKey}`,
     query: (ugm) => {
       const points: ScatterData["points"] = [];
       ugm.forEachNode((id, attrs) => {
-        const x = Number(attrs.properties[xKey]);
-        const y = Number(attrs.properties[yKey]);
+        const x = toCoordinate(attrs.properties[xKey]);
+        const y = toCoordinate(attrs.properties[yKey]);
         if (!isNaN(x) && !isNaN(y)) {
           points.push({
             x,
