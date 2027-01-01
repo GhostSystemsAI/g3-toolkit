@@ -4,10 +4,10 @@
  * behaviors tested here are the SURVIVING stability infrastructure:
  * stale-while-revalidate scene continuity and the same-input sketch).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { useStructuralLayout } from "./use-structural-layout";
-import type { StructuralGraphInput } from "@g3-toolkit/core";
+import { layoutStructural, type StructuralGraphInput } from "@g3-toolkit/core";
 
 /**
  * Set to make the next layout call reject. The real layout is used
@@ -36,6 +36,14 @@ vi.mock("@g3-toolkit/core", async () => {
     },
   };
 });
+
+// layoutStructural imports its engine chunk on first use. Pay that
+// one-time cold load here under its own budget: on a saturated host it
+// alone can outrun waitFor's 1 s default and land on whichever test lays
+// out first. A throwaway input, so no test's layout is served from cache.
+beforeAll(async () => {
+  await layoutStructural({ nodes: [], edges: [] });
+}, 30_000);
 
 afterEach(() => {
   rejectNextWith = null;
