@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2027-01-01 (property correlation skips missing values, fix b754d361)
+
+- core: `createPropertyCorrelation` (and `createCentralityVsProperty`,
+  which wraps it) read a `null`, blank-string or empty-list property as 0,
+  so a node with no value was plotted on the axis and pulled the trend
+  line. Such a node now gets no point, the same as one with the property
+  absent. Real zeros and numeric strings still plot.
+
 ### 2027-01-01 (pseudo-node transforms keep edge ids, fix b754d361)
 
 - core: `hubBurst` and `busCollapse` copied every original edge without
