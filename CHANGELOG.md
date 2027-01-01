@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2027-01-01 (pseudo-node transforms keep edge ids, fix b754d361)
+
+- core: `hubBurst` and `busCollapse` copied every original edge without
+  its id, so the output graph held generated ids, the edge ids in
+  `invert` resolved to nothing in it, and a selection or overlay keyed by
+  edge id was lost on toggle. Original edges now keep their id, and the
+  injected connector and trunk edges carry stable `pseudo:edge:` ids.
+
 ### 2027-01-01 (importElkJson reads the short port side key, fix b754d361)
 
 - core: `importElkJson` read a port's side only under

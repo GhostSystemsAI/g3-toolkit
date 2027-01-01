@@ -27,7 +27,7 @@
  */
 
 import { UGM } from "../ugm";
-import type { NodeAttributes, EdgeInput } from "../ugm";
+import type { NodeAttributes, EdgeAttributes, EdgeInput } from "../ugm";
 
 /** Property key marking a projection-injected pseudo node. */
 export const PSEUDO_FLAG = "pseudo";
@@ -71,6 +71,22 @@ export function filterPseudoEdges<T extends { source: string; target: string }>(
   return edges.filter(
     (e) => !pseudoIds.has(e.source) && !pseudoIds.has(e.target),
   );
+}
+
+/**
+ * Input that re-adds an original edge under its OWN id, so `invert`,
+ * selection and overlays keyed by edge id still resolve in the output.
+ * The injected connector/trunk edges carry explicit `pseudo:edge:` ids
+ * for the same reason: a generated id could take an original's id
+ * before that original is copied, and `addEdge` throws on a duplicate.
+ */
+function copyEdgeInput(edgeId: string, attrs: EdgeAttributes): EdgeInput {
+  return {
+    ...attrs.meta,
+    key: edgeId,
+    type: attrs.type,
+    properties: { ...attrs.properties },
+  };
 }
 
 // ── hubBurst ─────────────────────────────────────────────────────────
@@ -171,11 +187,7 @@ export function hubBurst(
   };
 
   ugm.forEachEdge((edgeId, attrs, source, target) => {
-    const edgeInput: EdgeInput = {
-      type: attrs.type,
-      properties: { ...attrs.properties },
-      ...attrs.meta,
-    };
+    const edgeInput = copyEdgeInput(edgeId, attrs);
     const owner = pickOwner(source, target);
     if (owner === null) {
       // Neither endpoint bursts: copy the edge unchanged.
@@ -194,13 +206,19 @@ export function hubBurst(
 
     if (direction === "out") {
       if (!connectorSeen) {
-        out.addEdge(owner, satellite, { type: PSEUDO_CONNECTOR_TYPE });
+        out.addEdge(owner, satellite, {
+          key: `pseudo:edge:${satellite}`,
+          type: PSEUDO_CONNECTOR_TYPE,
+        });
       }
       out.addEdge(satellite, neighbor, edgeInput);
     } else {
       out.addEdge(neighbor, satellite, edgeInput);
       if (!connectorSeen) {
-        out.addEdge(satellite, owner, { type: PSEUDO_CONNECTOR_TYPE });
+        out.addEdge(satellite, owner, {
+          key: `pseudo:edge:${satellite}`,
+          type: PSEUDO_CONNECTOR_TYPE,
+        });
       }
     }
     invert.set(edgeId, {
@@ -266,11 +284,7 @@ export function busCollapse(
   const groups = new Map<string, GroupEdge[]>();
   ugm.forEachEdge((edgeId, attrs, source, target) => {
     const key = `${target}|${attrs.type}`;
-    const input: EdgeInput = {
-      type: attrs.type,
-      properties: { ...attrs.properties },
-      ...attrs.meta,
-    };
+    const input = copyEdgeInput(edgeId, attrs);
     const list = groups.get(key);
     if (list) list.push({ edgeId, source, target, input });
     else groups.set(key, [{ edgeId, source, target, input }]);
@@ -308,7 +322,10 @@ export function busCollapse(
     });
     junctions.set(junctionId, { sinkHub: sink, edgeGroupKey: edgeType });
     // One trunk into the sink, one tap per original source.
-    out.addEdge(junctionId, sink, { type: PSEUDO_TRUNK_TYPE });
+    out.addEdge(junctionId, sink, {
+      key: `pseudo:edge:${junctionId}`,
+      type: PSEUDO_TRUNK_TYPE,
+    });
     const collapsed: string[] = [];
     for (const e of edges) {
       out.addEdge(e.source, junctionId, e.input);
