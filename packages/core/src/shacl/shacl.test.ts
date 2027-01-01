@@ -119,6 +119,100 @@ describe("validateShacl", () => {
   });
 });
 
+describe("validateShacl value counts", () => {
+  type Constraint = ShaclShape["properties"][number];
+
+  /** Validate one node carrying `tags` (absent when undefined). */
+  function check(tags: unknown, constraint: Omit<Constraint, "path">) {
+    const ugm = new UGM();
+    ugm.addNode("n", {
+      types: ["Item"],
+      properties: tags === undefined ? {} : { tags },
+    });
+    const results = validateShacl(ugm, [
+      {
+        id: "ItemShape",
+        targetClass: "Item",
+        properties: [{ path: "tags", ...constraint }],
+      },
+    ]);
+    expect(results).toHaveLength(1);
+    return results[0]!;
+  }
+
+  it.each<[string, unknown, Omit<Constraint, "path">, string]>([
+    ["3 values over maxCount 1", ["x", "y", "z"], { maxCount: 1 }, "too many"],
+    ["3 values under minCount 5", ["x", "y", "z"], { minCount: 5 }, "too few"],
+    ["an empty list under minCount 1", [], { minCount: 1 }, "missing"],
+    ["an absent property under minCount 1", undefined, { minCount: 1 }, "miss"],
+    ["a scalar over maxCount 0", "x", { maxCount: 0 }, "too many"],
+  ])("fails %s", (_name, tags, constraint, message) => {
+    const result = check(tags, constraint);
+    expect(result.valid).toBe(false);
+    expect(result.violations).toHaveLength(1);
+    expect(result.violations[0]).toMatchObject({
+      path: "tags",
+      severity: "violation",
+    });
+    expect(result.violations[0]!.message).toContain(message);
+  });
+
+  it.each<[string, unknown, Omit<Constraint, "path">]>([
+    ["a scalar at 1..1", "x", { minCount: 1, maxCount: 1 }],
+    ["3 values at 3..3", ["x", "y", "z"], { minCount: 3, maxCount: 3 }],
+    ["an empty list at maxCount 0", [], { maxCount: 0 }],
+    ["falsy values 0 and false", [0, false], { minCount: 2, maxCount: 2 }],
+  ])("passes %s", (_name, tags, constraint) => {
+    expect(check(tags, constraint)).toMatchObject({
+      valid: true,
+      violations: [],
+    });
+  });
+
+  it("does not count null, blank or duplicate elements", () => {
+    const tags = ["x", null, "", "x", "y"];
+    expect(check(tags, { minCount: 2, maxCount: 2 }).valid).toBe(true);
+    expect(check(tags, { minCount: 3 }).valid).toBe(false);
+    expect(check(tags, { maxCount: 1 }).valid).toBe(false);
+    expect(check([null, ""], { minCount: 1 }).valid).toBe(false);
+  });
+
+  it.each<[string, unknown[], Omit<Constraint, "path">, string[]]>([
+    ["datatype", ["a", 1, true], { datatype: "string" }, ["number", "boolean"]],
+    [
+      "pattern",
+      ["A1", "b2", "c3"],
+      { pattern: "^[A-Z]" },
+      ["^[A-Z]", "^[A-Z]"],
+    ],
+    [
+      "range",
+      [0, 2, 9],
+      { minInclusive: 1, maxInclusive: 4 },
+      ["(0) is below", "(9) exceeds"],
+    ],
+    ["in", ["a", "q", "r"], { in: ["a", "b"] }, ['"q"', '"r"']],
+  ])("checks %s on each element", (_name, tags, constraint, fragments) => {
+    const { valid, violations } = check(tags, constraint);
+    expect(valid).toBe(false);
+    // One result per offending element; the conforming one adds none.
+    expect(violations).toHaveLength(fragments.length);
+    fragments.forEach((fragment, i) => {
+      expect(violations[i]!.message).toContain(fragment);
+    });
+  });
+
+  it("applies the severity override to both count results", () => {
+    const tooMany = check(["x", "y"], { maxCount: 1, severity: "warning" });
+    const tooFew = check(["x", "y"], { minCount: 3, severity: "info" });
+    expect(tooMany.violations.map((v) => v.severity)).toEqual(["warning"]);
+    expect(tooFew.violations.map((v) => v.severity)).toEqual(["info"]);
+    // An override changes the severity, not the validity.
+    expect(tooMany.valid).toBe(false);
+    expect(tooFew.valid).toBe(false);
+  });
+});
+
 describe("summarizeValidation", () => {
   it("aggregates pass/fail counts per shape", () => {
     const ugm = makeUGM();
