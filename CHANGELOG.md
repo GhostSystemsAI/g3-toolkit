@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2027-01-01 (importElkJson reads the short port side key, fix b754d361)
+
+- core: `importElkJson` read a port's side only under
+  `org.eclipse.elk.port.side`, so a graph using the short
+  `elk.port.side` key (the form g3t's own structural layout writes)
+  imported its ports with no side and no diagnostic. Both keys are now
+  read; the full id wins when a port carries both.
+
 ### 2027-01-01 (structural spacing defaults resolve once, fix b754d361)
 
 - core: `layoutStructural` laid out at `spacing` 24 and `layerSpacing` 64

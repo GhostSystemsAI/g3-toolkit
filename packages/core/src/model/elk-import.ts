@@ -48,7 +48,10 @@ export interface ElkJsonEdge {
   sections?: readonly unknown[];
 }
 
+/** ELK accepts an option under its full id or the short `elk.` form;
+ *  the full id wins when a port carries both. */
 const PORT_SIDE_OPTION = "org.eclipse.elk.port.side";
+const PORT_SIDE_OPTION_SHORT = "elk.port.side";
 
 export function importElkJson(root: ElkJsonNode): {
   document: GraphDocument;
@@ -63,7 +66,9 @@ export function importElkJson(root: ElkJsonNode): {
   const walkNode = (n: ElkJsonNode, parent: string | undefined): void => {
     const ports: DocPort[] = [];
     for (const p of n.ports ?? []) {
-      const side = p.layoutOptions?.[PORT_SIDE_OPTION];
+      const side =
+        p.layoutOptions?.[PORT_SIDE_OPTION] ??
+        p.layoutOptions?.[PORT_SIDE_OPTION_SHORT];
       ports.push({
         id: p.id,
         ...(side === "NORTH" ||
