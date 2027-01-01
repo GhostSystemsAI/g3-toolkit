@@ -11,6 +11,7 @@ import {
   planInstall,
   resolvePnpm,
   storeIsWritable,
+  withWritableCorepackHome,
 } from "../../scripts/install-deps.mjs";
 
 // Fence for heal e793bdc7: pnpm 11 writes <store>/projects and index.db on
@@ -277,5 +278,125 @@ describe("install-deps pnpm resolution", () => {
     expect(r.stderr).toContain("cannot find pnpm");
     expect(r.stderr).toContain("/nonexistent/pnpm (PATH)");
     expect(r.stderr).not.toContain("ENOENT");
+  });
+});
+
+// Fence for RootCause install-deps-corepack-fallback-inherits-uncreatable-
+// home-cac-8309c2d9: corepack died creating its cache under a home that a
+// sandbox mounts read-only or lacks. A home below a regular file cannot be
+// created by any user, root included.
+describe("install-deps corepack home", () => {
+  function uncreatableHome(): string {
+    const file = path.join(mkTmp(), "not-a-dir");
+    fs.writeFileSync(file, "");
+    return path.join(file, "home");
+  }
+
+  it("keeps an explicit COREPACK_HOME", () => {
+    const env = { COREPACK_HOME: "/x", WEAVER_JOB_DIR: mkTmp() };
+    expect(withWritableCorepackHome(env, uncreatableHome())).toBe(env);
+    expect(fs.readdirSync(env.WEAVER_JOB_DIR)).toEqual([]);
+  });
+
+  it("keeps a writable default home and leaves nothing behind in it", () => {
+    const home = mkTmp();
+    const env = { WEAVER_JOB_DIR: mkTmp() };
+    expect(withWritableCorepackHome(env, home)).toBe(env);
+    expect(fs.readdirSync(home)).toEqual([]);
+    expect(fs.readdirSync(env.WEAVER_JOB_DIR)).toEqual([]);
+  });
+
+  it("moves an uncreatable home to the job scratch root, repeatably", () => {
+    const env = { WEAVER_JOB_DIR: mkTmp(), KEEP: "1" };
+    const home = uncreatableHome();
+    const want = path.join(env.WEAVER_JOB_DIR, "work", "corepack");
+    for (let i = 0; i < 2; i++) {
+      expect(withWritableCorepackHome(env, home)).toEqual({
+        ...env,
+        COREPACK_HOME: want,
+      });
+    }
+    expect(fs.statSync(path.join(want, "v1")).isDirectory()).toBe(true);
+  });
+
+  it("moves an uncreatable home to a temp dir outside a pool worker", () => {
+    const got = withWritableCorepackHome({}, uncreatableHome()).COREPACK_HOME;
+    expect(got).toBeTruthy();
+    tmp.push(got as string);
+    expect(path.dirname(got as string)).toBe(os.tmpdir());
+    expect(fs.statSync(path.join(got as string, "v1")).isDirectory()).toBe(
+      true,
+    );
+  });
+
+  it.skipIf(runAsRoot)("links cached versions out of a read-only home", () => {
+    const home = mkTmp();
+    const v1 = path.join(home, ".cache", "node", "corepack", "v1");
+    const cached = path.join(v1, "pnpm", "10.0.0");
+    fs.mkdirSync(cached, { recursive: true });
+    fs.writeFileSync(path.join(cached, "pnpm.cjs"), "cached");
+    fs.chmodSync(v1, 0o500);
+    const job = mkTmp();
+    const target = withWritableCorepackHome(
+      { WEAVER_JOB_DIR: job },
+      home,
+    ).COREPACK_HOME;
+    expect(target).toBe(path.join(job, "work", "corepack"));
+    const pnpmDir = path.join(target as string, "v1", "pnpm");
+    expect(fs.realpathSync(path.join(pnpmDir, "10.0.0"))).toBe(
+      fs.realpathSync(cached),
+    );
+    expect(
+      fs.readFileSync(path.join(pnpmDir, "10.0.0", "pnpm.cjs"), "utf8"),
+    ).toBe("cached");
+    // Only the versions are links: corepack can still add another one.
+    fs.mkdirSync(path.join(pnpmDir, "11.0.0"));
+    expect(fs.readdirSync(path.join(v1, "pnpm"))).toEqual(["10.0.0"]);
+  });
+
+  it("main installs through corepack when the home cannot be created", () => {
+    const root = mkTmp();
+    fs.mkdirSync(path.join(root, "scripts"));
+    const script = path.join(root, "scripts", "install-deps.mjs");
+    fs.copyFileSync(
+      path.resolve(__dirname, "../../scripts/install-deps.mjs"),
+      script,
+    );
+    // Stands in for corepack: creates its home the way corepack does, logs
+    // it, then answers `store path` and `install`.
+    const bin = path.join(root, "bin");
+    fs.mkdirSync(bin);
+    fs.symlinkSync(process.execPath, path.join(bin, "node"));
+    fs.writeFileSync(
+      path.join(bin, "corepack"),
+      `#!${process.execPath}
+const fs = require("node:fs");
+const path = require("node:path");
+const root = ${JSON.stringify(root)};
+const home =
+  process.env.COREPACK_HOME ??
+  path.join(process.env.HOME, ".cache", "node", "corepack");
+fs.mkdirSync(path.join(home, "v1"), { recursive: true });
+const args = process.argv.slice(2);
+fs.appendFileSync(path.join(root, "calls"), args[1] + " " + home + "\\n");
+if (args[1] === "store") console.log(path.join(root, "store", "v11"));
+else {
+  fs.mkdirSync(path.join(root, "node_modules"));
+  fs.writeFileSync(path.join(root, "node_modules", ".modules.yaml"), "");
+}
+`,
+      { mode: 0o755 },
+    );
+    const job = path.join(root, "job");
+    const r = spawnSync(process.execPath, [script], {
+      encoding: "utf8",
+      env: { PATH: bin, HOME: uncreatableHome(), WEAVER_JOB_DIR: job },
+    });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    const home = path.join(job, "work", "corepack");
+    expect(
+      fs.readFileSync(path.join(root, "calls"), "utf8").trim().split("\n"),
+    ).toEqual([`store ${home}`, `install ${home}`]);
   });
 });
