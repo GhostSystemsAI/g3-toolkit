@@ -136,7 +136,7 @@ test.describe("console hygiene (zero errors/warnings)", () => {
   test("MBSE loads, switches diagrams, and pans clean", async ({ page }) => {
     const entries = collectConsole(page);
     await openMbse(page);
-    await page.getByText("SmallSat Internal").click();
+    await page.getByRole("button", { name: "IBD SmallSat Internal" }).click();
     await page.waitForSelector(SVG, { timeout: 15000 });
     const box = (await page.locator(SVG).boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
