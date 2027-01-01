@@ -32,6 +32,8 @@ export function createPresetPipeline(preset: PresetName): ProjectionPipeline {
   // Literal and Type collapses run first (filter original triples).
   // Structural collapses (BNode, List, Reification) run after,
   // so their synthetic literals are not removed by literalCollapse.
+  // The pipeline keeps the list cells and reified statements that the
+  // List and Reification steps fold out of the earlier steps' reach.
 
   pipeline.addStep({
     name: "Literal Collapse",

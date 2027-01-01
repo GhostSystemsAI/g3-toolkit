@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### 2027-01-01 (projection presets resolve lists and reified statements, fix b754d361)
+
+- core: every `createPresetPipeline` preset broke RDF lists, and
+  `standard`/`ontology` broke reified statements, because the Type,
+  Literal and Blank-Node steps deleted the triples the later List and
+  Reification steps match on. A list now arrives as its JSON array
+  (`["x","y"]`), not `{first, rest}`; statement metadata reaches the
+  statement's subject for blank and IRI-named statements; and an
+  IRI-named statement no longer stays behind as a node. The step order
+  (R4.2) is unchanged: a `ProjectionStep` may declare `folds`, the nodes
+  it folds away, and the pipeline withholds their triples from earlier
+  steps. Custom pipelines built from the exported transforms get this too.
+- core: a list held by a blank node is inlined as an array, a cyclic
+  `rdf:rest` chain ends at the repeat instead of exhausting memory, and
+  `reificationCollapse` leaves a statement without all of `rdf:subject`,
+  `rdf:predicate` and `rdf:object` in place.
+
 ### 2026-12-31 (canvas hears a layout that finishes in the constructor, fix ffad07b2)
 
 - react: `CytoscapeCanvas` with `animate={false}` (every
