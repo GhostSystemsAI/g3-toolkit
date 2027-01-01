@@ -76,6 +76,16 @@ const INPUT: StructuralGraphInput = {
   edges: [{ id: "e1", source: "boxA", target: "boxB" }],
 };
 
+// layoutStructural lazy-imports the layout engine. Cold, on a loaded
+// host, that import alone can outlast waitFor's 1 s default and fail
+// whichever test lays out first. Load the engine here under its own
+// budget. The copy matters: layouts are cached by input identity, so
+// warming with INPUT itself would hand the tests a cached scene.
+beforeAll(async () => {
+  const geometry = await layoutStructural({ ...INPUT }, { direction: "DOWN" });
+  expect(geometry.nodes["boxA"]).toBeDefined();
+}, 30_000);
+
 describe("useStructuralLayout", () => {
   it("lays out the input and idles on null", async () => {
     const { result, rerender } = renderHook(
