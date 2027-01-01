@@ -90,7 +90,12 @@ const SCENARIOS = [
     // errors are the versioned-document convention a host handles once;
     // a plain `Error` would save that 1.3 KB at the cost of the one
     // snapshot parser that does not answer to `DocumentParseError`.
-    budget: 8 * 1024,
+    // RAISED 8 -> 9.5 KB, 2027-01-01 (fix b754d361). Measured 9.1 KB.
+    // `fromJSON` now checks the shape, ids and references of a snapshot
+    // and throws `MalformedDocumentError` with a path, where unchecked
+    // JSON used to escape as a raw `TypeError`. It is a static method of
+    // `UGM`, so no consumer can shake it out.
+    budget: 9.5 * 1024,
     code: `import { UGM } from "@g3-toolkit/core";\nexport const g = new UGM();\n`,
   },
   {
@@ -100,7 +105,9 @@ const SCENARIOS = [
     // Measured 11.3 KB.
     // 2026-10-13 (issue #17): 13.9 KB, budget 15.0 KB; the same growth
     // as core-ugm above, nothing adapter-side changed.
-    budget: 15 * 1024,
+    // RAISED 15 -> 16.5 KB, 2027-01-01 (fix b754d361): the `fromJSON`
+    // validation above, nothing adapter-side. Measured 15.8 KB.
+    budget: 16.5 * 1024,
     code:
       `import { UGM, SparqlAdapter } from "@g3-toolkit/core";\n` +
       `export const g = new UGM();\n` +

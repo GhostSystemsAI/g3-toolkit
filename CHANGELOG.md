@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 2027-01-01 (UGM.fromJSON rejects a malformed snapshot, fix b754d361)
+
+- core: `UGM.fromJSON` checked only `version`, so a malformed snapshot
+  escaped as a raw `TypeError` (`data.nodes is not iterable`). It now
+  throws `MalformedDocumentError` with the `path` of the first problem:
+  a root that is not an object, a missing or mistyped field, a repeated
+  node or edge id, or an edge endpoint the document does not contain.
+  Some malformed input that used to load is refused too, such as a
+  numeric id, an edge without `id` or `type`, or `types` given as a
+  string. Everything `toJSON` writes for a typed graph still loads, as
+  do documents without `properties` or `meta`.
+
 ### 2027-01-01 (projection presets resolve lists and reified statements, fix b754d361)
 
 - core: every `createPresetPipeline` preset broke RDF lists, and

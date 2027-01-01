@@ -36,6 +36,59 @@ type EventHandler<T> = (payload: T) => void;
 /** Snapshot versions `fromJSON` reads; an absent `version` is 1. */
 const SNAPSHOT_VERSIONS: readonly number[] = [1, 2];
 
+type JsonObject = Record<string, unknown>;
+
+function malformed(
+  path: string,
+  message: string,
+  code?: "NOT_OBJECT" | "MISSING_FIELD",
+): MalformedDocumentError {
+  return new MalformedDocumentError({
+    documentKind: "ugm",
+    message,
+    path,
+    code,
+  });
+}
+
+/** Assert one snapshot field's JSON type. `SerializedUGM` is a
+ *  compile-time claim; a restored snapshot is unchecked JSON. */
+function expectField(
+  value: unknown,
+  path: string,
+  type: "string" | "array" | "object",
+): void {
+  const actual = Array.isArray(value)
+    ? "array"
+    : value === null
+      ? "null"
+      : typeof value;
+  if (actual !== type) {
+    throw malformed(
+      path,
+      `${path} is ${actual}, expected ${type}`,
+      value === undefined ? "MISSING_FIELD" : undefined,
+    );
+  }
+}
+
+/** Check a node or edge record up to its `attributes`, whose
+ *  `properties` may be absent (the mutators default it). */
+function expectElement(element: JsonObject, path: string): JsonObject {
+  expectField(element, path, "object");
+  expectField(element.id, `${path}/id`, "string");
+  expectField(element.attributes, `${path}/attributes`, "object");
+  const attributes = element.attributes as JsonObject;
+  if (attributes.properties != null) {
+    expectField(
+      attributes.properties,
+      `${path}/attributes/properties`,
+      "object",
+    );
+  }
+  return attributes;
+}
+
 export class UGM {
   /** The underlying Graphology MultiGraph. */
   private readonly graph: MultiGraph<NodeAttributes, EdgeAttributes>;
@@ -451,13 +504,22 @@ export class UGM {
    * regenerated them, and an undo step silently renamed every edge.
    *
    * Reads versions 1 (no `version` field, or `version: 1`) and 2
-   * (`derivations`); any other version throws `UnsupportedVersionError`
-   * and a stamp naming a node the document does not contain throws
-   * `MalformedDocumentError`, the throwing convention of
-   * `model/document-errors.ts` (a snapshot has no useful partial
-   * reading).
+   * (`derivations`); any other version throws `UnsupportedVersionError`.
+   * Contents that do not hold up (a missing or mistyped field, a
+   * repeated id, an edge or stamp naming a node the document does not
+   * contain) throw `MalformedDocumentError` with the `path` of the
+   * first problem, the throwing convention of `model/document-errors.ts`
+   * (a snapshot has no useful partial reading).
    */
   static fromJSON(data: SerializedUGM): UGM {
+    const root: unknown = data;
+    if (typeof root !== "object" || root === null || Array.isArray(root)) {
+      throw malformed(
+        "/",
+        `root is ${Array.isArray(root) ? "an array" : String(root)}, expected an object`,
+        "NOT_OBJECT",
+      );
+    }
     const version: unknown = data.version;
     if (
       version !== undefined &&
@@ -465,31 +527,67 @@ export class UGM {
     ) {
       throw new UnsupportedVersionError("ugm", version, SNAPSHOT_VERSIONS);
     }
+    const derivations = data.derivations ?? [];
+    expectField(data.nodes, "/nodes", "array");
+    expectField(data.edges, "/edges", "array");
+    expectField(derivations, "/derivations", "array");
+
     const ugm = new UGM();
-    for (const node of data.nodes) {
+    for (const [i, node] of data.nodes.entries()) {
+      const path = `/nodes/${i}`;
+      const { types } = expectElement(node as unknown as JsonObject, path);
+      expectField(types, `${path}/attributes/types`, "array");
+      for (const [j, type] of (types as unknown[]).entries()) {
+        expectField(type, `${path}/attributes/types/${j}`, "string");
+      }
+      if (ugm.hasNode(node.id)) {
+        throw malformed(`${path}/id`, `node id "${node.id}" is repeated`);
+      }
       ugm.addNode(node.id, {
         types: node.attributes.types,
         properties: node.attributes.properties,
       });
     }
-    for (const edge of data.edges) {
+    for (const [i, edge] of data.edges.entries()) {
+      const path = `/edges/${i}`;
+      const { type, meta } = expectElement(edge as unknown as JsonObject, path);
+      expectField(type, `${path}/attributes/type`, "string");
+      if (meta != null) expectField(meta, `${path}/attributes/meta`, "object");
+      for (const end of ["source", "target"] as const) {
+        expectField(edge[end], `${path}/${end}`, "string");
+        if (!ugm.hasNode(edge[end])) {
+          throw malformed(
+            `${path}/${end}`,
+            `edge ${i} names node "${edge[end]}", which the document does not contain`,
+          );
+        }
+      }
+      if (ugm.hasEdge(edge.id)) {
+        throw malformed(`${path}/id`, `edge id "${edge.id}" is repeated`);
+      }
       ugm.addEdge(edge.source, edge.target, {
+        // First, so a stray `key` or `type` in meta cannot replace the
+        // edge's own.
+        ...edge.attributes.meta,
         key: edge.id,
         type: edge.attributes.type,
         properties: edge.attributes.properties,
-        ...edge.attributes.meta,
       });
     }
-    (data.derivations ?? []).forEach((record, i) => {
+    for (const [i, record] of derivations.entries()) {
+      const path = `/derivations/${i}`;
+      expectField(record, path, "object");
+      expectField(record.nodeId, `${path}/nodeId`, "string");
+      expectField(record.property, `${path}/property`, "string");
+      expectField(record.stamp, `${path}/stamp`, "object");
       if (!ugm.hasNode(record.nodeId)) {
-        throw new MalformedDocumentError({
-          documentKind: "ugm",
-          message: `derivation ${i} names node "${record.nodeId}", which the document does not contain`,
-          path: `/derivations/${i}/nodeId`,
-        });
+        throw malformed(
+          `${path}/nodeId`,
+          `derivation ${i} names node "${record.nodeId}", which the document does not contain`,
+        );
       }
       ugm.setDerivation(record.nodeId, record.property, record.stamp);
-    });
+    }
     return ugm;
   }
 
