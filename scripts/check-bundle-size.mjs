@@ -168,7 +168,13 @@ const BUDGETS = {
   // pinnable set and kosmeoName3D in the shared preset chunk. The new
   // Position3D/LayoutEngine3D contract is type-only (zero bytes). kosmeo
   // stays an optional peer at zero bytes. Headroom 2.4 KB.
-  core: 252 * 1024,
+  // 252 -> 254 KB, 2027-01-01 (fix b754d361: projection presets resolve
+  // lists and reified statements). Measured 252.2 KB. The growth is the
+  // `folds` contract: the pipeline withholds list cells and reified
+  // statements from steps that run before the one folding them, plus the
+  // readers in projection/transforms.ts that find those nodes. First-party
+  // and needed for the presets to do what R4.2 says. Headroom 1.8 KB.
+  core: 254 * 1024,
   // Core ledger:
   // - 169.0 -> 209 KB, 2026-08-17 (MERGE of ai-agent-guide into
   //   fable-updates). Measured 206.3 KB.

@@ -54,7 +54,16 @@ export const RDF = {
  * A transform step in the projection pipeline.
  * Takes an RDFGraph and returns a modified RDFGraph.
  */
-export type ProjectionStep = (graph: RDFGraph) => RDFGraph;
+export interface ProjectionStep {
+  (graph: RDFGraph): RDFGraph;
+  /**
+   * The structural nodes (list cells, reified statements) this step
+   * folds into other nodes. The pipeline keeps their triples away from
+   * earlier steps that would delete them, and does not draw them as
+   * nodes once this step has run.
+   */
+  folds?: (graph: RDFGraph) => ReadonlySet<string>;
+}
 
 export interface ProjectionStepConfig {
   /** Human-readable name for the step. */
@@ -94,16 +103,32 @@ export class ProjectionPipeline {
 
   /**
    * Run all enabled steps in order, then convert the result to UGM.
-   * Pre-extracts types and literal properties BEFORE collapses run,
-   * so that type/property info is preserved regardless of which
-   * collapses are enabled.
+   * Types and literal properties come from the INPUT graph, so they
+   * are preserved regardless of which collapses are enabled. Nodes a
+   * step folded away (see `ProjectionStep.folds`) are left out.
    */
   project(input: RDFGraph): UGM {
-    // Pre-extract: collect types and properties from the FULL graph
+    const { graph, folded } = this.runSteps(input);
+
+    // Collect types and properties from the full input graph
     const preTypes = new Map<string, string[]>();
     const preProps = new Map<string, Record<string, unknown>>();
 
     for (const t of input.triples) {
+      if (folded.has(t.subject)) {
+        // A reified statement's subject receives its metadata, so it
+        // needs a node even when the statement itself is not asserted.
+        if (
+          t.predicate === RDF.subject &&
+          t.objectType === "uri" &&
+          !t.object.startsWith("_:") &&
+          !folded.has(t.object)
+        ) {
+          if (!preTypes.has(t.object)) preTypes.set(t.object, []);
+          if (!preProps.has(t.object)) preProps.set(t.object, {});
+        }
+        continue;
+      }
       if (t.subject.startsWith("_:")) continue;
       if (!preTypes.has(t.subject)) preTypes.set(t.subject, []);
       if (!preProps.has(t.subject)) preProps.set(t.subject, {});
@@ -119,6 +144,7 @@ export class ProjectionPipeline {
       if (
         t.objectType === "uri" &&
         !t.object.startsWith("_:") &&
+        !folded.has(t.object) &&
         t.predicate !== RDF.type
       ) {
         if (!preTypes.has(t.object)) preTypes.set(t.object, []);
@@ -126,15 +152,7 @@ export class ProjectionPipeline {
       }
     }
 
-    // Run collapse steps to filter the triple set
-    let graph = { triples: [...input.triples] };
-    for (const step of this.steps) {
-      if (step.enabled) {
-        graph = step.transform(graph);
-      }
-    }
-
-    // Build UGM from pre-extracted data + remaining triples
+    // Build UGM from the collected data + remaining triples
     const ugm = new UGM();
 
     for (const [id, types] of preTypes) {
@@ -188,6 +206,58 @@ export class ProjectionPipeline {
 
     return ugm;
   }
+
+  /**
+   * Run the enabled steps in order. A step without `folds` only sees
+   * the triples no later enabled step folds: Type, Literal and
+   * Blank-Node collapse would otherwise delete the rdf:Statement types
+   * and list cells that Reification and List collapse match on.
+   */
+  private runSteps(input: RDFGraph): { graph: RDFGraph; folded: Set<string> } {
+    const enabled = this.steps.filter((s) => s.enabled);
+    const folded = new Set<string>();
+    let graph: RDFGraph = { triples: [...input.triples] };
+
+    enabled.forEach(({ transform }, i) => {
+      if (transform.folds) {
+        for (const id of transform.folds(graph)) folded.add(id);
+        graph = transform(graph);
+        return;
+      }
+      const reserved = new Set<string>();
+      for (const later of enabled.slice(i + 1)) {
+        for (const id of later.transform.folds?.(graph) ?? []) reserved.add(id);
+      }
+      if (reserved.size === 0) {
+        graph = transform(graph);
+        return;
+      }
+      const visible: RDFTriple[] = [];
+      const withheld: RDFTriple[] = [];
+      for (const t of graph.triples) {
+        (isReserved(t, reserved) ? withheld : visible).push(t);
+      }
+      graph = {
+        triples: [...transform({ triples: visible }).triples, ...withheld],
+      };
+    });
+
+    return { graph, folded };
+  }
+}
+
+/** Does this triple belong to a structure a later step folds? */
+function isReserved(t: RDFTriple, reserved: ReadonlySet<string>): boolean {
+  const toReserved = t.objectType !== "literal" && reserved.has(t.object);
+  if (!reserved.has(t.subject)) return toReserved;
+  // An ordinary blank node under a NAMED structural node stays visible,
+  // so blank-node resolution can still inline it there.
+  return (
+    toReserved ||
+    t.subject.startsWith("_:") ||
+    t.objectType === "literal" ||
+    !t.object.startsWith("_:")
+  );
 }
 
 // ── Utilities ───────────────────────────────────────────────────────

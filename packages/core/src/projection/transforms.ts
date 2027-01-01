@@ -11,6 +11,81 @@
 import type { RDFGraph, RDFTriple, ProjectionStep } from "./pipeline";
 import { RDF } from "./pipeline";
 
+// ── Structure readers ───────────────────────────────────────────────
+
+/** The rdf:first / rdf:rest cells of a graph, keyed by cell. */
+function readListCells(graph: RDFGraph) {
+  const first = new Map<string, string>();
+  const rest = new Map<string, string>();
+  for (const t of graph.triples) {
+    if (t.predicate === RDF.first) first.set(t.subject, t.object);
+    if (t.predicate === RDF.rest) rest.set(t.subject, t.object);
+  }
+  return { first, rest };
+}
+
+/** Walk one list from its head. A cyclic rdf:rest chain ends at the repeat. */
+function walkList(
+  head: string,
+  { first, rest }: ReturnType<typeof readListCells>,
+): { cells: Set<string>; items: string[] } {
+  const cells = new Set<string>();
+  const items: string[] = [];
+  let current: string | undefined = head;
+  while (current && current !== RDF.nil && !cells.has(current)) {
+    cells.add(current);
+    const value = first.get(current);
+    if (value !== undefined) items.push(value);
+    current = rest.get(current);
+  }
+  return { cells, items };
+}
+
+/**
+ * Nodes typed rdf:Statement that carry rdf:subject, rdf:predicate and
+ * rdf:object. An incomplete one names no triple to annotate, so it is
+ * left alone rather than dropped.
+ */
+function completeStatements(graph: RDFGraph): Set<string> {
+  const typed = new Set<string>();
+  const parts = new Map<string, Set<string>>();
+  for (const t of graph.triples) {
+    if (t.predicate === RDF.type && t.object === RDF.Statement) {
+      typed.add(t.subject);
+    } else if (
+      t.predicate === RDF.subject ||
+      t.predicate === RDF.predicate ||
+      t.predicate === RDF.object
+    ) {
+      const seen = parts.get(t.subject) ?? new Set<string>();
+      seen.add(t.predicate);
+      parts.set(t.subject, seen);
+    }
+  }
+  return new Set([...typed].filter((id) => parts.get(id)?.size === 3));
+}
+
+/**
+ * Cells of the lists that hang off a named resource or a reified
+ * statement. A list under any other blank node is not claimed:
+ * blankNodeCollapse inlines it with that node.
+ */
+function foldedListCells(graph: RDFGraph): Set<string> {
+  const lists = readListCells(graph);
+  const folded = new Set<string>();
+  if (lists.first.size === 0) return folded;
+  const statements = completeStatements(graph);
+  for (const t of graph.triples) {
+    if (t.predicate === RDF.first || t.predicate === RDF.rest) continue;
+    if (t.objectType === "literal" || !lists.first.has(t.object)) continue;
+    if (t.subject.startsWith("_:") && !statements.has(t.subject)) continue;
+    for (const cell of walkList(t.object, lists).cells) folded.add(cell);
+  }
+  return folded;
+}
+
+// ── Transforms ──────────────────────────────────────────────────────
+
 /**
  * T1: Type Collapse.
  * Removes rdf:type triples. The pipeline's rdfToUGM step reads
@@ -38,8 +113,8 @@ export const typeCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
  */
 export const literalCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
   // Remove literal-object triples on named resources only.
-  // Preserve blank-node-subject literals so structural collapses
-  // (BNode, List, Reification) can still read them.
+  // Preserve blank-node-subject literals so blankNodeCollapse can
+  // still read them.
   return {
     triples: graph.triples.filter(
       (t) => t.objectType !== "literal" || t.subject.startsWith("_:"),
@@ -51,7 +126,8 @@ export const literalCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
  * T3: Blank-Node Resolution.
  * Inlines blank nodes as nested property objects on the nearest
  * named resource. Blank node triples are removed; their properties
- * are attached to the parent as nested objects.
+ * are attached to the parent as nested objects. An RDF list held by a
+ * blank node is inlined as an array.
  */
 export const blankNodeCollapse: ProjectionStep = (
   graph: RDFGraph,
@@ -67,13 +143,18 @@ export const blankNodeCollapse: ProjectionStep = (
   if (blankNodes.size === 0) return graph;
 
   // Collect properties of blank nodes
+  const lists = readListCells(graph);
   const bnodeProps = new Map<string, Record<string, unknown>>();
   for (const t of graph.triples) {
     if (blankNodes.has(t.subject)) {
       if (!bnodeProps.has(t.subject)) bnodeProps.set(t.subject, {});
       const props = bnodeProps.get(t.subject)!; // eslint-disable-line @typescript-eslint/no-non-null-assertion
       const key = t.predicate.split(/[#/]/).pop() ?? t.predicate;
-      props[key] = t.objectType === "literal" ? t.object : t.object;
+      const isListHead =
+        t.objectType !== "literal" &&
+        t.predicate !== RDF.rest &&
+        lists.first.has(t.object);
+      props[key] = isListHead ? walkList(t.object, lists).items : t.object;
     }
   }
 
@@ -106,7 +187,7 @@ export const blankNodeCollapse: ProjectionStep = (
         syntheticTriples.push({
           subject: ref.parent,
           predicate: `${ref.predicate}/${key}`,
-          object: String(value),
+          object: Array.isArray(value) ? JSON.stringify(value) : String(value),
           objectType: "literal",
         });
       }
@@ -121,28 +202,10 @@ export const blankNodeCollapse: ProjectionStep = (
   return { triples: [...filtered, ...syntheticTriples] };
 };
 
-/**
- * T4: List Resolution.
- * rdf:first/rdf:rest chains become ordered arrays on the parent.
- */
-export const listCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
-  // Find list head nodes (objects of triples whose object type is bnode/uri
-  // and which have rdf:first)
-  const hasFirst = new Set<string>();
-  const firstValues = new Map<string, string>();
-  const restPointers = new Map<string, string>();
-
-  for (const t of graph.triples) {
-    if (t.predicate === RDF.first) {
-      hasFirst.add(t.subject);
-      firstValues.set(t.subject, t.object);
-    }
-    if (t.predicate === RDF.rest) {
-      restPointers.set(t.subject, t.object);
-    }
-  }
-
-  if (hasFirst.size === 0) return graph;
+/** The list transform itself; exported with its `folds` below. */
+const collapseLists = (graph: RDFGraph): RDFGraph => {
+  const lists = readListCells(graph);
+  if (lists.first.size === 0) return graph;
 
   // Find list heads (linked to by a non-rdf predicate)
   const listRoots = new Map<
@@ -153,7 +216,8 @@ export const listCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
     if (
       t.predicate !== RDF.first &&
       t.predicate !== RDF.rest &&
-      hasFirst.has(t.object)
+      t.objectType !== "literal" &&
+      lists.first.has(t.object)
     ) {
       listRoots.set(t.object, {
         parent: t.subject,
@@ -168,15 +232,8 @@ export const listCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
   const syntheticTriples: RDFTriple[] = [];
 
   for (const [headNode, info] of listRoots) {
-    const items: string[] = [];
-    let current: string | undefined = headNode;
-
-    while (current && current !== RDF.nil) {
-      listNodes.add(current);
-      const val = firstValues.get(current);
-      if (val !== undefined) items.push(val);
-      current = restPointers.get(current);
-    }
+    const { cells, items } = walkList(headNode, lists);
+    for (const cell of cells) listNodes.add(cell);
 
     // Create synthetic literal with the array
     syntheticTriples.push({
@@ -201,30 +258,23 @@ export const listCollapse: ProjectionStep = (graph: RDFGraph): RDFGraph => {
 };
 
 /**
- * T5: Reification / RDF* Collapse.
- * Reified statements (rdf:Statement with rdf:subject/predicate/object)
- * and any associated metadata (confidence, provenance) are collapsed
- * into edge metadata on the original triple.
- *
- * The transform removes the reification triples and annotates the
- * original triple (if found) with metadata properties.
+ * T4: List Resolution.
+ * rdf:first/rdf:rest chains become ordered arrays on the parent.
  */
-export const reificationCollapse: ProjectionStep = (
-  graph: RDFGraph,
-): RDFGraph => {
+export const listCollapse: ProjectionStep = /* @__PURE__ */ Object.assign(
+  collapseLists,
+  { folds: foldedListCells },
+);
+
+/** The reification transform itself; exported with its `folds` below. */
+const collapseReification = (graph: RDFGraph): RDFGraph => {
   // Find reified statements
   const stmtSubjects = new Map<string, string>();
   const stmtPredicates = new Map<string, string>();
   const stmtObjects = new Map<string, string>();
   const stmtMeta = new Map<string, Record<string, string>>();
-  const reificationNodes = new Set<string>();
-
-  for (const t of graph.triples) {
-    if (t.predicate === RDF.type && t.object === RDF.Statement) {
-      reificationNodes.add(t.subject);
-      if (!stmtMeta.has(t.subject)) stmtMeta.set(t.subject, {});
-    }
-  }
+  const reificationNodes = completeStatements(graph);
+  for (const id of reificationNodes) stmtMeta.set(id, {});
 
   for (const t of graph.triples) {
     if (!reificationNodes.has(t.subject)) continue;
@@ -271,3 +321,17 @@ export const reificationCollapse: ProjectionStep = (
 
   return { triples: [...filtered, ...syntheticTriples] };
 };
+
+/**
+ * T5: Reification / RDF* Collapse.
+ * Reified statements (rdf:Statement with rdf:subject/predicate/object)
+ * and any associated metadata (confidence, provenance) are collapsed
+ * into edge metadata on the original triple.
+ *
+ * The transform removes the reification triples and annotates the
+ * original triple (if found) with metadata properties.
+ */
+export const reificationCollapse: ProjectionStep =
+  /* @__PURE__ */ Object.assign(collapseReification, {
+    folds: completeStatements,
+  });
