@@ -296,6 +296,20 @@ export interface StructuralLayoutOptions extends G3tEngineTuning {
   measure?: TextMeasure;
 }
 
+/**
+ * The one place the `spacing` / `layerSpacing` defaults resolve. The
+ * ELK recipe, the cache key and the g3t engine all read it: when each
+ * had its own literals, the engine laid out at 24/64 while the key and
+ * the docs said 60/80, so `{}` and `{ spacing: 60 }` shared a cache
+ * entry but not a geometry.
+ */
+export function resolveStructuralSpacing(
+  options?: Pick<StructuralLayoutOptions, "spacing" | "layerSpacing">,
+): { spacing: number; layerSpacing: number } {
+  const spacing = options?.spacing ?? 60;
+  return { spacing, layerSpacing: options?.layerSpacing ?? spacing + 20 };
+}
+
 /* REMOVED 2026-08-15: edgeRouting, nodePlacement, crossingMinimization,
  * edgeNodeSpacing and edgeEdgeSpacing. All five survived elkjs leaving
  * the tree (D3b part 1) as pass-throughs into a `layoutOptions` string
@@ -442,8 +456,7 @@ export function buildStructuralElkGraph(
   const hPad = options?.hPadding ?? 8;
   const vPad = options?.vPadding ?? 5;
   const direction = options?.direction ?? "RIGHT";
-  const spacing = options?.spacing ?? 60;
-  const layerSpacing = options?.layerSpacing ?? spacing + 20;
+  const { spacing, layerSpacing } = resolveStructuralSpacing(options);
 
   // Side policy. Data-flow (declared) ports sit on the flow axis (left/right
   // for a horizontal layout); body edges attach perpendicular to the flow
@@ -786,8 +799,7 @@ function layoutOptionsKey(options?: StructuralLayoutOptions): string {
     direction: options?.direction ?? "RIGHT",
     hPadding: options?.hPadding ?? 8,
     vPadding: options?.vPadding ?? 5,
-    spacing: options?.spacing ?? 60,
-    layerSpacing: options?.layerSpacing ?? (options?.spacing ?? 60) + 20,
+    ...resolveStructuralSpacing(options),
     routeEdges: options?.routeEdges ?? true,
     nudge: options?.nudge ?? false,
     smartAttach: options?.smartAttach ?? false,

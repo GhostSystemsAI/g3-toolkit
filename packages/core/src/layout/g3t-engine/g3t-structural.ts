@@ -24,7 +24,10 @@ import type {
   StructuralGraphInput,
   StructuralLayoutOptions,
 } from "../structural";
-import { buildStructuralElkGraph } from "../structural";
+import {
+  buildStructuralElkGraph,
+  resolveStructuralSpacing,
+} from "../structural";
 import { routeStructuralEdges } from "./g3t-routing";
 import {
   layersFor,
@@ -170,8 +173,8 @@ export function g3tLayoutStructural(
     .filter((e) => e.source !== e.target)
     .map((e) => ({ id: e.id, source: e.source, target: e.target }));
 
-  const layerSpacing = options?.layerSpacing ?? 64;
-  const nodeSpacing = options?.spacing ?? 24;
+  const { spacing: nodeSpacing, layerSpacing } =
+    resolveStructuralSpacing(options);
   const sketch = options?.sketch;
   // Cross-axis separation must use the CROSS extent: horizontal
   // flow (RIGHT/LEFT, the default) separates siblings vertically,

@@ -211,7 +211,12 @@ const SCENARIOS = [
     // RAISED 214 -> 216 KB, 2027-01-01 (fix b754d361, the projection
     // `folds` contract; see the core line in check-bundle-size.mjs).
     // Measured 214.1 KB. Headroom 1.9 KB.
-    budget: 216 * 1024,
+    // RAISED 216 -> 218 KB, 2027-01-01 (fix b754d361, one resolver for the
+    // structural spacing defaults). Measured 216.03 KB. This change adds
+    // 0.05 KB; the base was already at 215.98 KB after the day's earlier
+    // core fixes (snapshot validation, placement occupancy), which had
+    // used up the headroom. Headroom 2.0 KB.
+    budget: 218 * 1024,
     code: `export * from "@g3-toolkit/core";\n`,
   },
   {
