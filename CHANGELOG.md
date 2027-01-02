@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 2027-01-02 (change-set undo removes added properties, fix 6b1095e0)
+
+- core: applying `invertChangeSet`'s result left behind any property the
+  original update had added, because a patch had no way to remove one. In
+  `updateNodes` and `updateEdges`, a key set to `undefined` now removes
+  that property, and the inverse uses it. `serializeChangeSet` writes the
+  removal as `null` and `parseChangeSet` reads it back; the document
+  version stays 1. An edge's `source` and `target` cannot be removed this
+  way and keep their values. Builds before this one read the `null` as a
+  value, not a removal.
+
 ### 2027-01-02 (TimelineView keeps the selection on mount, fix 6b1095e0)
 
 - react: `TimelineView` treated every vis-timeline range change as a

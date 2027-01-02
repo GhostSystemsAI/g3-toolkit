@@ -22,6 +22,9 @@
  *   G3L:ARC-006 family).
  * - VERSIONED WIRE FORMAT: serialize/parse with validation, per the
  *   document-format doctrine (IOP-001 alignment).
+ * - REMOVAL IS EXPRESSIBLE: a patch key whose value is `undefined`
+ *   removes that property. JSON has no `undefined`, so the wire
+ *   format writes it as `null`.
  */
 import type {
   StructuralEdge,
@@ -33,10 +36,13 @@ export interface StructuralChangeSet {
   addNodes?: readonly StructuralNode[];
   /** Node ids. Incident edges cascade-remove (recorded in the diff). */
   removeNodes?: readonly string[];
-  /** Shallow per-node patches; `id` is immutable (MOD-007). */
+  /** Shallow per-node patches; `id` is immutable (MOD-007). A key set
+   *  to `undefined` removes that property from the node. */
   updateNodes?: Readonly<Record<string, Partial<Omit<StructuralNode, "id">>>>;
   addEdges?: readonly StructuralEdge[];
   removeEdges?: readonly string[];
+  /** Shallow per-edge patches, as `updateNodes`. `source` and `target`
+   *  are required, so `undefined` leaves them unchanged. */
   updateEdges?: Readonly<Record<string, Partial<Omit<StructuralEdge, "id">>>>;
 }
 
@@ -79,6 +85,38 @@ function emptyDiff(): StructuralDiff {
     changedEdges: [],
     cascadeRemovedEdges: [],
   };
+}
+
+/** Keys a patch may replace but never remove. */
+const REQUIRED_KEYS: ReadonlySet<string> = new Set(["source", "target"]);
+
+/** Shallow-merge a patch; an `undefined` value removes the property. */
+function applyPatch<T extends { id: string }>(
+  current: T,
+  patch: Partial<Omit<T, "id">>,
+): T {
+  const merged = Object.entries({ ...current, ...patch, id: current.id })
+    .map(([key, value]): [string, unknown] =>
+      value === undefined && REQUIRED_KEYS.has(key)
+        ? [key, current[key as keyof T]]
+        : [key, value],
+    )
+    .filter(([, value]) => value !== undefined);
+  return Object.fromEntries(merged) as T;
+}
+
+/** The patch that takes a patched element back to `orig`: every
+ *  original property, plus a removal for each key the patch added. */
+function invertPatch<T extends { id: string }>(
+  orig: T,
+  patch: Partial<Omit<T, "id">> | undefined,
+): Partial<Omit<T, "id">> {
+  const inverse: Record<string, unknown> = { ...orig };
+  for (const key of Object.keys(patch ?? {})) {
+    if (!Object.hasOwn(orig, key)) inverse[key] = undefined;
+  }
+  delete inverse["id"];
+  return inverse as Partial<Omit<T, "id">>;
 }
 
 /** Apply a change set as one transaction. Pure; order of operations
@@ -147,7 +185,7 @@ export function applyChangeSet(
     if (current === undefined) continue;
     const patch = nodePatches[current.id];
     if (patch === undefined) continue;
-    nodes[i] = { ...current, ...patch, id: current.id };
+    nodes[i] = applyPatch(current, patch);
     diff.changedNodes.push(current.id);
   }
   for (const id of Object.keys(nodePatches)) {
@@ -171,7 +209,7 @@ export function applyChangeSet(
     if (current === undefined) continue;
     const patch = edgePatches[current.id];
     if (patch === undefined) continue;
-    edges[i] = { ...current, ...patch, id: current.id };
+    edges[i] = applyPatch(current, patch);
     diff.changedEdges.push(current.id);
   }
   for (const id of Object.keys(edgePatches)) {
@@ -275,19 +313,11 @@ export function invertChangeSet(
   for (const id of applied.diff.addedEdges) inv.removeEdges.push(id);
   for (const id of applied.diff.changedNodes) {
     const orig = nodeById.get(id);
-    if (orig) {
-      const rest = { ...orig } as Partial<StructuralNode>;
-      delete rest.id;
-      inv.updateNodes[id] = rest;
-    }
+    if (orig) inv.updateNodes[id] = invertPatch(orig, cs.updateNodes?.[id]);
   }
   for (const id of applied.diff.changedEdges) {
     const orig = edgeById.get(id);
-    if (orig) {
-      const rest = { ...orig } as Partial<StructuralEdge>;
-      delete rest.id;
-      inv.updateEdges[id] = rest;
-    }
+    if (orig) inv.updateEdges[id] = invertPatch(orig, cs.updateEdges?.[id]);
   }
   return inv;
 }
@@ -336,14 +366,43 @@ export function affectedRegion(
   };
 }
 
-/** Versioned wire format (IOP-001 alignment). */
+/** Versioned wire format (IOP-001 alignment). Inside an `updateNodes`
+ *  or `updateEdges` patch, `null` means "remove this property". */
 export interface ChangeSetDocument {
   version: 1;
   changeSet: StructuralChangeSet;
 }
 
+/** Replace one removal marker with another in every update patch. */
+function mapRemovals(
+  cs: StructuralChangeSet,
+  from: null | undefined,
+  to: null | undefined,
+): StructuralChangeSet {
+  const isObject = (v: unknown): v is object =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  const mapPatch = (patch: unknown): unknown =>
+    isObject(patch)
+      ? Object.fromEntries(
+          Object.entries(patch).map(([k, v]) => [k, v === from ? to : v]),
+        )
+      : patch;
+  const out: Record<string, unknown> = { ...cs };
+  for (const field of ["updateNodes", "updateEdges"]) {
+    const patches = out[field];
+    if (!isObject(patches)) continue;
+    out[field] = Object.fromEntries(
+      Object.entries(patches).map(([id, patch]) => [id, mapPatch(patch)]),
+    );
+  }
+  return out as StructuralChangeSet;
+}
+
 export function serializeChangeSet(cs: StructuralChangeSet): string {
-  const doc: ChangeSetDocument = { version: 1, changeSet: cs };
+  const doc: ChangeSetDocument = {
+    version: 1,
+    changeSet: mapRemovals(cs, undefined, null),
+  };
   return JSON.stringify(doc);
 }
 
@@ -365,5 +424,11 @@ export function parseChangeSet(
   ) {
     return { error: "not a version-1 change-set document" };
   }
-  return { changeSet: (doc as ChangeSetDocument).changeSet };
+  return {
+    changeSet: mapRemovals(
+      (doc as ChangeSetDocument).changeSet,
+      null,
+      undefined,
+    ),
+  };
 }
