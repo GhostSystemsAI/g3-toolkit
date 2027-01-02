@@ -93,8 +93,25 @@ function collect(ugm: UGM, selection?: SubgraphSelection) {
 
 const BASE = "urn:g3t:";
 
+/**
+ * What `encodeURIComponent` leaves bare but a prefixed name may not
+ * carry bare: `! ~ * ' ( )` anywhere, and a dot in last position, which
+ * Turtle reads as the end of the statement.
+ */
+const PN_LOCAL_RESERVED = /[!~*'()]|\.$/g;
+
+/**
+ * The tail of a prefixed name's local part (Turtle PN_LOCAL). URL
+ * escaping alone is not enough: an id such as `Ann (CEO)` made the
+ * whole document unparseable. The leftovers are percent-escaped like
+ * the rest, so `decodeURIComponent` still recovers the id. Turtle also
+ * allows a backslash escape here, but rdflib rejects it on a final dot.
+ */
 function iriSafe(local: string): string {
-  return encodeURIComponent(local);
+  return encodeURIComponent(local).replace(
+    PN_LOCAL_RESERVED,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 }
 
 /**
