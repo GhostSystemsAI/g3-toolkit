@@ -8,6 +8,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+import { MalformedDocumentError } from "../model/document-errors";
 import { UGM } from "./ugm";
 
 // ── T1: Graphology wrapper with typed nodes ─────────────────────────
@@ -507,6 +508,112 @@ describe("UGM: serialization (M0.E2.T4)", () => {
 
     expect(restored.nodeCount).toBe(2);
     expect(restored.getNode("a")!.properties.nested).toEqual({ deep: true });
+  });
+
+  describe("malformed snapshots", () => {
+    const node = (id: string) => ({ id, attributes: { types: ["X"] } });
+    const edge = (id: string, source: string, target: string) => ({
+      id,
+      source,
+      target,
+      attributes: { type: "link" },
+    });
+    /** A loadable document with the given top-level fields replaced. */
+    const doc = (fields: Record<string, unknown>) => ({
+      version: 2,
+      nodes: [node("a"), node("b")],
+      edges: [edge("e1", "a", "b")],
+      derivations: [],
+      ...fields,
+    });
+
+    it.each<[string, unknown, string, string]>([
+      ["a null root", null, "NOT_OBJECT", "/"],
+      ["an array root", [], "NOT_OBJECT", "/"],
+      ["missing nodes", doc({ nodes: undefined }), "MISSING_FIELD", "/nodes"],
+      ["non-array nodes", doc({ nodes: {} }), "BAD_SHAPE", "/nodes"],
+      ["missing edges", doc({ edges: undefined }), "MISSING_FIELD", "/edges"],
+      ["non-array edges", doc({ edges: "e1" }), "BAD_SHAPE", "/edges"],
+      [
+        "non-array derivations",
+        doc({ derivations: {} }),
+        "BAD_SHAPE",
+        "/derivations",
+      ],
+      [
+        "a node without attributes",
+        doc({ nodes: [node("a"), { id: "b" }] }),
+        "MISSING_FIELD",
+        "/nodes/1/attributes",
+      ],
+      [
+        "an edge without attributes",
+        doc({ edges: [{ id: "e1", source: "a", target: "b" }] }),
+        "MISSING_FIELD",
+        "/edges/0/attributes",
+      ],
+      [
+        "types given as a string",
+        doc({ nodes: [{ id: "a", attributes: { types: "X" } }] }),
+        "BAD_SHAPE",
+        "/nodes/0/attributes/types",
+      ],
+      [
+        "a repeated node id",
+        doc({ nodes: [node("a"), node("b"), node("a")] }),
+        "BAD_SHAPE",
+        "/nodes/2/id",
+      ],
+      [
+        "a repeated edge id",
+        doc({ edges: [edge("e1", "a", "b"), edge("e1", "b", "a")] }),
+        "BAD_SHAPE",
+        "/edges/1/id",
+      ],
+      [
+        "an edge whose source is not in the document",
+        doc({ edges: [edge("e1", "ghost", "b")] }),
+        "BAD_SHAPE",
+        "/edges/0/source",
+      ],
+      [
+        "an edge whose target is not in the document",
+        doc({ edges: [edge("e1", "a", "ghost")] }),
+        "BAD_SHAPE",
+        "/edges/0/target",
+      ],
+      [
+        "a derivation without a stamp",
+        doc({ derivations: [{ nodeId: "a", property: "score" }] }),
+        "MISSING_FIELD",
+        "/derivations/0/stamp",
+      ],
+    ])("rejects %s", (_label, data, code, path) => {
+      let error: unknown;
+      try {
+        UGM.fromJSON(data as never);
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(MalformedDocumentError);
+      expect(error).toMatchObject({ documentKind: "ugm", code, path });
+    });
+
+    it.each([1, 2])(
+      "loads a version %i document without properties, meta or derivations",
+      (version) => {
+        const restored = UGM.fromJSON(
+          doc({ version, derivations: undefined }) as never,
+        );
+        expect(restored.getNode("a")).toEqual({ types: ["X"], properties: {} });
+        expect(restored.getEdge("e1")).toEqual({
+          type: "link",
+          properties: {},
+          meta: {},
+        });
+        expect(restored.listDerivations()).toEqual([]);
+      },
+    );
   });
 });
 
