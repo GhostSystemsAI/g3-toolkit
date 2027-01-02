@@ -147,9 +147,16 @@ export function wireCytoscapeContextActions(
         }
       }
       const idSet = new Set(nodeIds);
-      ugm.forEachEdge((_eid, attrs, source, target) => {
+      ugm.forEachEdge((edgeId, attrs, source, target) => {
         if (idSet.has(source) && idSet.has(target)) {
-          subUGM.addEdge(source, target, attrs);
+          // EdgeInput is flat: stored attributes need their id and meta spread
+          // back in, or the copy gets a new id and no metadata.
+          subUGM.addEdge(source, target, {
+            ...attrs.meta,
+            key: edgeId,
+            type: attrs.type,
+            properties: attrs.properties,
+          });
         }
       });
       options.onViewNeighborhood?.(subUGM, nodeIds[0] ?? "", 0);

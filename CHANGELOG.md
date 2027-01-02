@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2027-01-02 (subgraph copies keep edge ids and metadata, fix 6b1095e0)
+
+- react, core: `buildNeighborhoodUGM`, the context menu's "View Subgraph"
+  and "Show Only Selected", and `ComboManager.applyToUGM` gave every
+  copied edge a new id and dropped its confidence, provenance, temporal
+  and asserted values. Copied edges now keep both. An edge that
+  `applyToUGM` redirects to a collapsed group keeps its original id too.
+
 ### 2027-01-02 (CSV rows join on numeric ids, fix 6b1095e0)
 
 - core: rows from `parseCSV` whose ids look numeric matched no node,

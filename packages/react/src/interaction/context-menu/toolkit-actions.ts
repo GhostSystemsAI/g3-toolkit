@@ -362,7 +362,14 @@ export function buildNeighborhoodUGM(
 
   sourceUGM.forEachEdge((edgeId, attrs, source, target) => {
     if (visited.has(source) && visited.has(target)) {
-      subUGM.addEdge(source, target, attrs);
+      // EdgeInput is flat: stored attributes need their id and meta spread
+      // back in, or the copy gets a new id and no metadata.
+      subUGM.addEdge(source, target, {
+        ...attrs.meta,
+        key: edgeId,
+        type: attrs.type,
+        properties: attrs.properties,
+      });
     }
   });
 
