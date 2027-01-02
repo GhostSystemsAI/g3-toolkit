@@ -4,6 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import cytoscape from "cytoscape";
 import { UGM } from "@g3-toolkit/core";
 import {
   ugmToCytoscapeElements,
@@ -147,5 +148,37 @@ describe("default label rule shared with the canvas (issue #14)", () => {
     };
     expect(byType("knows")).toBe("knows");
     expect(byType("likes")).toBe("<3");
+  });
+});
+
+describe("properties named like Cytoscape's structural keys", () => {
+  function draw(nodeProps: Record<string, unknown>) {
+    const ugm = new UGM();
+    ugm.addNode("a", { types: ["T"], properties: nodeProps });
+    ugm.addNode("b", { types: ["T"], properties: {} });
+    const edgeId = ugm.addEdge("a", "b", { type: "cites", properties: {} });
+    const cy = cytoscape({
+      headless: true,
+      elements: ugmToCytoscapeElements(ugm),
+    });
+    return { cy, edgeId };
+  }
+
+  it("a node keeps its own source and target properties as data", () => {
+    const { cy, edgeId } = draw({ source: "pubmed", target: "b" });
+    const a = cy.getElementById("a");
+    expect(a.isNode()).toBe(true);
+    expect(a.data("source")).toBe("pubmed");
+    expect(a.data("target")).toBe("b");
+    expect(cy.nodes().map((n) => n.id())).toEqual(["a", "b"]);
+    expect(cy.edges().map((e) => e.id())).toEqual([edgeId]);
+    cy.destroy();
+  });
+
+  it("properties.parent still makes a compound parent", () => {
+    const { cy } = draw({ parent: "b" });
+    expect(cy.getElementById("a").parent().first().id()).toBe("b");
+    expect(cy.getElementById("b").isParent()).toBe(true);
+    cy.destroy();
   });
 });
