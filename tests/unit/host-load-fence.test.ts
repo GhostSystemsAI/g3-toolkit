@@ -17,4 +17,11 @@ describe("perf ceilings do not measure host load", () => {
     expect(bench).toContain("process.cpuUsage(start)");
     expect(bench).not.toContain("performance.now()");
   });
+
+  it("the 50-node dagre ceiling times CPU, not wall clock", () => {
+    const src = read("packages/core/src/layout/layout-engine.test.ts");
+    expect(src).toContain("const start = process.cpuUsage();");
+    expect(src).toContain("process.cpuUsage(start)");
+    expect(src).not.toContain("performance.now()");
+  });
 });

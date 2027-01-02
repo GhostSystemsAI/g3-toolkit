@@ -5,7 +5,7 @@
  * Layered UGM engine: 200-node DAG completes; pinned node stays.
  * E2.T2: 200 nodes; force layout completes; pinned node at specified coords.
  * E2.T3: 100-node tree; renders hierarchically.
- * E2.T4: 50-node DAG; dagre completes in under 100ms.
+ * E2.T4: 50-node DAG; dagre completes in under 500ms of CPU time.
  */
 
 import { describe, it, expect } from "vitest";
@@ -171,9 +171,12 @@ describe("DagreLayout (M2.E2.T4)", () => {
     const ugm = createDAG(50);
     const engine = new DagreLayout();
 
-    const start = performance.now();
+    // CPU time, not wall time: wall time also counts the time this worker
+    // sat descheduled on a loaded host, which is not the layout's cost.
+    const start = process.cpuUsage();
     const result = await engine.compute(ugm);
-    const elapsed = performance.now() - start;
+    const used = process.cpuUsage(start);
+    const elapsed = (used.user + used.system) / 1000;
 
     expect(result.size).toBe(50);
     expect(elapsed).toBeLessThan(500);
