@@ -183,6 +183,86 @@ describe("busCollapse", () => {
   });
 });
 
+describe("original edge ids survive the transforms", () => {
+  // Three "flows" edges into T plus one lone "other" edge (the last id).
+  function fanInWithIds(ids: readonly string[]): UGM {
+    const ugm = new UGM();
+    ugm.addNode("T", { types: ["Sink"] });
+    ids.forEach((key, i) => {
+      ugm.addNode(`s${i}`, { types: ["Source"] });
+      const type = i === ids.length - 1 ? "other" : "flows";
+      ugm.addEdge(`s${i}`, "T", { key, type, properties: { rank: i } });
+    });
+    return ugm;
+  }
+
+  function edgeIds(ugm: UGM): string[] {
+    const ids: string[] = [];
+    ugm.forEachEdge((id) => ids.push(id));
+    return ids.sort();
+  }
+
+  // The ids the NEXT graph will generate for its unkeyed edges. Generated
+  // ids are `geid_<graph instance>_<edge counter>`, so read the instance
+  // off a probe graph. The source graph takes the next instance and the
+  // transform's output the one after, which is where a clash would be.
+  function generatedLikeIds(): string[] {
+    const probe = new UGM();
+    probe.addNode("x", { types: ["X"] });
+    probe.addNode("y", { types: ["X"] });
+    const id = probe.addEdge("x", "y", { type: "rel" });
+    const match = /^geid_(\d+)_(\d+)$/.exec(id);
+    expect(match).not.toBeNull();
+    const output = Number(match![1]) + 2;
+    const first = Number(match![2]);
+    // Reversed, so an id generated early belongs to an original that is
+    // copied late.
+    return [3, 2, 1, 0].map((i) => `geid_${output}_${first + i}`);
+  }
+
+  const ID_SETS: [string, () => string[]][] = [
+    ["plain ids", () => ["e-a", "e-b", "e-c", "e-d"]],
+    ["ids shaped like generated ones", generatedLikeIds],
+  ];
+
+  describe.each(ID_SETS)("%s", (_label, makeIds) => {
+    it.each([
+      ["bursting", 2, true],
+      ["below threshold", 12, false],
+    ])("hubBurst keeps every id (%s)", (_case, k, burst) => {
+      const ids = makeIds();
+      const { ugm: out, invert } = hubBurst(fanInWithIds(ids), { k });
+      expect([...invert.keys()].sort()).toEqual([...ids].sort());
+      ids.forEach((id, i) => {
+        expect(invert.get(id)!.burst).toBe(burst);
+        expect(out.getEdge(id)?.properties.rank).toBe(i);
+      });
+    });
+
+    it.each([
+      ["collapsed", 3, 3],
+      ["below threshold", 4, 0],
+    ])("busCollapse keeps every id (%s)", (_case, kBus, collapsed) => {
+      const ids = makeIds();
+      const { ugm: out, invert } = busCollapse(fanInWithIds(ids), { kBus });
+      expect([...invert.values()].flat()).toEqual(ids.slice(0, collapsed));
+      ids.forEach((id, i) => {
+        expect(out.getEdge(id)?.properties.rank).toBe(i);
+      });
+    });
+  });
+
+  it("injected connector and trunk ids are stable across runs", () => {
+    const ugm = fanInWithIds(["e-a", "e-b", "e-c", "e-d"]);
+    const burst = edgeIds(hubBurst(ugm, { k: 2 }).ugm);
+    expect(burst.length).toBe(6); // 4 originals + 2 connectors
+    expect(edgeIds(hubBurst(ugm, { k: 2 }).ugm)).toEqual(burst);
+    const bus = edgeIds(busCollapse(ugm, { kBus: 3 }).ugm);
+    expect(bus.length).toBe(5); // 4 originals + 1 trunk
+    expect(edgeIds(busCollapse(ugm, { kBus: 3 }).ugm)).toEqual(bus);
+  });
+});
+
 describe("pseudo-flag isolation", () => {
   it("isPseudoNode / filter helpers key on the property flag", () => {
     const real: NodeAttributesLike = { types: ["X"], properties: {} };

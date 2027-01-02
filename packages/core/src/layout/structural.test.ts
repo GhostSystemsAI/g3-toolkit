@@ -271,6 +271,52 @@ describe("layout readability knobs", () => {
   });
 });
 
+describe("spacing defaults", () => {
+  // Two siblings feeding one sink: a and b share a layer, t sits on
+  // the next one. Two tracks fit inside every layer gap used here, so
+  // corridor widening does not touch the numbers.
+  const fresh = (): StructuralGraphInput => ({
+    nodes: ["a", "b", "t"].map((id) => ({ id, width: 60, height: 40 })),
+    edges: [
+      { id: "at", source: "a", target: "t" },
+      { id: "bt", source: "b", target: "t" },
+    ],
+  });
+  const gaps = async (options?: Parameters<typeof layoutStructural>[1]) => {
+    const { nodes } = await layoutStructural(fresh(), options);
+    const a = nodes["a"]!;
+    const b = nodes["b"]!;
+    expect(a.x).toBe(b.x);
+    return {
+      sibling: Math.abs(a.y - b.y) - a.height,
+      layer: nodes["t"]!.x - (a.x + a.width),
+    };
+  };
+
+  it("unset options lay out at sibling gap 60 and layer gap 80", async () => {
+    expect(await gaps()).toEqual({ sibling: 60, layer: 80 });
+  });
+
+  it("an unset layerSpacing follows spacing + 20", async () => {
+    expect(await gaps({ spacing: 40 })).toEqual({ sibling: 40, layer: 60 });
+  });
+
+  it("{} and { spacing: 60 } give equal geometry on separate inputs", async () => {
+    // Separate input objects, so neither call reads the other's cache entry.
+    const implicit = await layoutStructural(fresh(), {});
+    const explicit = await layoutStructural(fresh(), { spacing: 60 });
+    expect(explicit).not.toBe(implicit);
+    expect(explicit).toEqual(implicit);
+  });
+
+  it("honours explicit spacing and layerSpacing together", async () => {
+    expect(await gaps({ spacing: 24, layerSpacing: 64 })).toEqual({
+      sibling: 24,
+      layer: 64,
+    });
+  });
+});
+
 describe("edge-edge spacing control", () => {
   // The three tests here asserted that edgeEdgeSpacing reached
   // `elk.spacing.edgeEdge` and varied the memo key. Both were true and
