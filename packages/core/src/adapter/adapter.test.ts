@@ -724,6 +724,19 @@ describe("virtualizeRelationalData (M3.E3.T2)", () => {
     expect(matchCount).toBe(1);
     expect(ugm.getNode("alice")?.properties.score).toBe(0.99);
   });
+
+  it.each(["1", "007", "1E5", "12345678901234567890"])(
+    "joins the CSV row keyed %s to the node with that id",
+    (id) => {
+      const ugm = new UGM();
+      ugm.addNode(id, { types: ["X"] });
+
+      const rows = parseCSV(`id,label\n${id},matched`);
+
+      expect(virtualizeRelationalData(ugm, rows)).toBe(1);
+      expect(ugm.getNode(id)?.properties.label).toBe("matched");
+    },
+  );
 });
 
 describe("parseCSV (M3.E3.T2)", () => {
@@ -744,6 +757,11 @@ n1,"Hello, World"`;
 
     const rows = parseCSV(csv);
     expect(rows[0]?.description).toBe("Hello, World");
+  });
+
+  it("reads a doubled quote inside a quoted field as one quote", () => {
+    const rows = parseCSV('id,v,w\n007,"say ""hi""","a "","" b"');
+    expect(rows).toEqual([{ id: "007", v: 'say "hi"', w: 'a "," b' }]);
   });
 
   it("returns empty array for header-only CSV", () => {
@@ -874,6 +892,11 @@ describe("parseCSV: edge cases (audit)", () => {
     const rows = parseCSV("id,score\nn1,42.5");
     expect(rows[0]!.score).toBe(42.5);
     expect(typeof rows[0]!.score).toBe("number");
+  });
+
+  it("converts trailing-zero decimals and signed exponents to numbers", () => {
+    const rows = parseCSV("id,price,p\nn1,12.50,1e-07");
+    expect(rows[0]).toEqual({ id: "n1", price: 12.5, p: 1e-7 });
   });
 
   it("preserves non-numeric strings", () => {

@@ -3,7 +3,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { UGM } from "@g3-toolkit/core";
+import cytoscape from "cytoscape";
+import { ComboManager, UGM } from "@g3-toolkit/core";
 import { ContextMenuManager } from "../../interaction/context-menu";
 import { G3tEventBus } from "@g3-toolkit/core";
 import { useSelectionStore } from "../../state/selection-store";
@@ -14,6 +15,7 @@ import {
   registerToolkitActions,
   buildNeighborhoodUGM,
 } from "./toolkit-actions";
+import { wireCytoscapeContextActions } from "./wire-cytoscape-actions";
 
 beforeEach(() => {
   useSelectionStore.setState({
@@ -348,6 +350,91 @@ describe("buildNeighborhoodUGM", () => {
     const ugm = makeUGM();
     const sub = buildNeighborhoodUGM(ugm, "a", 1);
     expect(sub.edgeCount).toBe(1);
+  });
+});
+
+// ── Subgraph copies ─────────────────────────────────────────────────
+
+describe("subgraph copies keep edge ids and metadata", () => {
+  const meta = {
+    confidence: 0.4,
+    provenance_iri: "urn:source:1",
+    temporal_start: "2026-01-01",
+    temporal_end: "2026-02-01",
+    asserted: false,
+  };
+
+  function makeQualifiedUGM(): UGM {
+    const ugm = new UGM();
+    for (const id of ["a", "b", "c"]) ugm.addNode(id, { types: ["X"] });
+    ugm.addEdge("a", "b", {
+      key: "edge-ab",
+      type: "knows",
+      properties: { since: 2020 },
+      ...meta,
+    });
+    return ugm;
+  }
+
+  function expectCopiedEdge(copy: UGM | undefined, from: string, to: string) {
+    const edges: unknown[] = [];
+    copy?.forEachEdge((id, attrs, source, target) => {
+      edges.push({
+        id,
+        source,
+        target,
+        type: attrs.type,
+        properties: attrs.properties,
+        meta: attrs.meta,
+      });
+    });
+    expect(edges).toEqual([
+      {
+        id: "edge-ab",
+        source: from,
+        target: to,
+        type: "knows",
+        properties: { since: 2020 },
+        meta,
+      },
+    ]);
+  }
+
+  it("buildNeighborhoodUGM", () => {
+    expectCopiedEdge(
+      buildNeighborhoodUGM(makeQualifiedUGM(), "a", 1),
+      "a",
+      "b",
+    );
+  });
+
+  it("context:viewSubgraph handler", () => {
+    const cy = cytoscape({ headless: true });
+    const bus = new G3tEventBus();
+    const onViewNeighborhood = vi.fn<(subUGM: UGM) => void>();
+    const unwire = wireCytoscapeContextActions(cy, bus, makeQualifiedUGM(), {
+      onViewNeighborhood,
+    });
+
+    bus.emit("context:viewSubgraph", { nodeIds: ["a", "b"] });
+    unwire();
+    cy.destroy();
+
+    expect(onViewNeighborhood).toHaveBeenCalledTimes(1);
+    expectCopiedEdge(onViewNeighborhood.mock.calls[0]?.[0], "a", "b");
+  });
+
+  it("ComboManager.applyToUGM, expanded", () => {
+    const combos = new ComboManager();
+    combos.createCombo(["b", "c"]);
+    expectCopiedEdge(combos.applyToUGM(makeQualifiedUGM()), "a", "b");
+  });
+
+  it("ComboManager.applyToUGM, collapsed with a redirected edge", () => {
+    const combos = new ComboManager();
+    const comboId = combos.createCombo(["b", "c"]);
+    combos.collapse(comboId);
+    expectCopiedEdge(combos.applyToUGM(makeQualifiedUGM()), "a", comboId);
   });
 });
 
