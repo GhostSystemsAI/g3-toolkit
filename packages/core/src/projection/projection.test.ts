@@ -425,6 +425,114 @@ describe("Projection presets (M4.E3.T1)", () => {
   });
 });
 
+// ── Presets fold lists and reified statements (fix b754d361) ────────
+
+describe("Projection presets resolve RDF lists and reified statements", () => {
+  type Triple = RDFGraph["triples"][number];
+  const uri = (subject: string, predicate: string, object: string): Triple => ({
+    subject,
+    predicate,
+    object,
+    objectType: object.startsWith("_:") ? "bnode" : "uri",
+  });
+  const lit = (subject: string, predicate: string, object: string): Triple => ({
+    subject,
+    predicate,
+    object,
+    objectType: "literal",
+  });
+  /** The list (x y); `tail` is what the last cell's rdf:rest points at. */
+  const listXY = (tail: string = RDF.nil): Triple[] => [
+    lit("_:l1", RDF.first, "x"),
+    uri("_:l1", RDF.rest, "_:l2"),
+    lit("_:l2", RDF.first, "y"),
+    uri("_:l2", RDF.rest, tail),
+  ];
+  /** alice knows bob, plus a statement about it with a confidence. */
+  const reified = (stmt: string): Triple[] => [
+    uri("ex:alice", "ex:knows", "ex:bob"),
+    uri(stmt, RDF.type, RDF.Statement),
+    uri(stmt, RDF.subject, "ex:alice"),
+    uri(stmt, RDF.predicate, "ex:knows"),
+    uri(stmt, RDF.object, "ex:bob"),
+    lit(stmt, "ex:confidence", "0.95"),
+  ];
+  const project = (
+    preset: Parameters<typeof createPresetPipeline>[0],
+    triples: Triple[],
+  ): UGM => createPresetPipeline(preset).project({ triples });
+  const nodeIds = (ugm: UGM): string[] =>
+    ugm
+      .toJSON()
+      .nodes.map((n) => n.id)
+      .sort();
+
+  it.each(["standard", "ontology", "provenance-preserving"] as const)(
+    "%s: a blank-node list becomes one array property",
+    (preset) => {
+      const ugm = project(preset, [
+        uri("ex:a", "ex:items", "_:l1"),
+        ...listXY(),
+      ]);
+      expect(nodeIds(ugm)).toEqual(["ex:a"]);
+      // Exact match: no first/rest property leaks from the cells.
+      expect(ugm.getNode("ex:a")?.properties).toEqual({ items: '["x","y"]' });
+    },
+  );
+
+  it.each([
+    ["IRI", "ex:stmt1"],
+    ["blank", "_:stmt1"],
+  ])("standard: %s statement metadata lands on its subject", (_kind, stmt) => {
+    const ugm = project("standard", reified(stmt));
+    expect(nodeIds(ugm)).toEqual(["ex:alice", "ex:bob"]);
+    expect(ugm.toJSON().edges.map((e) => e.id)).toEqual([
+      tripleEdgeKey("ex:alice", "ex:knows", "ex:bob"),
+    ]);
+    expect(ugm.getNode("ex:alice")?.properties.confidence).toBe("0.95");
+  });
+
+  it("provenance-preserving: an IRI statement stays a node with its metadata", () => {
+    const ugm = project("provenance-preserving", reified("ex:stmt1"));
+    expect(ugm.getNode("ex:stmt1")?.properties.confidence).toBe("0.95");
+    expect(ugm.getNode("ex:alice")?.properties).not.toHaveProperty(
+      "confidence",
+    );
+  });
+
+  it("a list held by a blank node is inlined as an array", () => {
+    const ugm = project("standard", [
+      uri("ex:a", "ex:config", "_:b"),
+      uri("_:b", "ex:items", "_:l1"),
+      ...listXY(),
+    ]);
+    expect(nodeIds(ugm)).toEqual(["ex:a"]);
+    const config = ugm.getNode("ex:a")?.properties.config;
+    const inlined = JSON.parse(String(config)) as Record<string, unknown>;
+    expect(Object.values(inlined)).toEqual([["x", "y"]]);
+  });
+
+  it("a cyclic rdf:rest chain ends at the repeated cell", () => {
+    const ugm = project("standard", [
+      uri("ex:a", "ex:items", "_:l1"),
+      ...listXY("_:l1"),
+    ]);
+    expect(ugm.getNode("ex:a")?.properties.items).toBe('["x","y"]');
+  });
+
+  it("standard: a statement missing rdf:object is kept, not dropped", () => {
+    const ugm = project(
+      "standard",
+      reified("ex:stmt1").filter((t) => t.predicate !== RDF.object),
+    );
+    expect(ugm.getNode("ex:stmt1")?.types).toEqual(["Statement"]);
+    expect(ugm.getNode("ex:stmt1")?.properties.confidence).toBe("0.95");
+    expect(ugm.getNode("ex:alice")?.properties).not.toHaveProperty(
+      "confidence",
+    );
+  });
+});
+
 // ── E3.T2: Holonic compatibility ────────────────────────────────────
 
 describe("Holonic pipeline compatibility (M4.E3.T2)", () => {
