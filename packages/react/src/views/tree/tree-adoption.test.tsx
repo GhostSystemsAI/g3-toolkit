@@ -440,6 +440,28 @@ describe("TreeView: a node under several parents renders under each (#59 item 1)
     return ugm;
   }
 
+  const wide = Array.from({ length: 20 }, (_, i) => `n${i}`);
+
+  /** Unconnected nodes. */
+  function flat(ids: string[]): UGM {
+    const ugm = new UGM();
+    for (const id of ids) {
+      ugm.addNode(id, { types: ["T"], properties: { name: id } });
+    }
+    return ugm;
+  }
+
+  const limitOf = (limit: number) =>
+    ({ getLimit: () => limit }) as unknown as NonNullable<
+      Parameters<typeof TreeView>[0]["workingSetManager"]
+    >;
+
+  /** Row ids in document order. */
+  const renderedIds = () =>
+    screen
+      .getAllByRole("treeitem")
+      .map((el) => el.getAttribute("data-testid")!.replace("tree-node-", ""));
+
   it("renders a two-parent node under both parents, each row keyed by its path", () => {
     // Before the ruling `build` kept a visited set, so x rendered
     // under a only (and under b instead while a was closed).
@@ -523,26 +545,53 @@ describe("TreeView: a node under several parents renders under each (#59 item 1)
   });
 
   it("the working-set limit counts rows, so a repeated node counts each time", () => {
-    const ugm = diamond();
-    const manager = {
-      getLimit: () => 4,
-    } as unknown as NonNullable<
-      Parameters<typeof TreeView>[0]["workingSetManager"]
-    >;
-    render(
+    const { unmount } = render(
       <TreeView
-        ugm={ugm}
+        ugm={diamond()}
         rootId="root"
         initialDepth={9}
-        workingSetManager={manager}
+        workingSetManager={limitOf(4)}
       />,
     );
-    // Pre-order: root, a, x, x1 reach the limit of 4; b is still
-    // built as root's child (row 5) but gets no children of its own,
-    // so x and x1 render once, not twice.
-    expect(screen.getAllByRole("treeitem")).toHaveLength(5);
+    // Pre-order: root, a, x, x1 reach the limit of 4, so b is not
+    // rendered at all.
+    expect(screen.getAllByRole("treeitem")).toHaveLength(4);
     expect(screen.getAllByTestId("tree-node-x")).toHaveLength(1);
     expect(screen.getAllByTestId("tree-node-x1")).toHaveLength(1);
+    expect(renderedIds()).toEqual(["root", "a", "x", "x1"]);
+    unmount();
+    // At 6 the second copy of x takes the last row; its x1 is cut.
+    render(
+      <TreeView
+        ugm={diamond()}
+        rootId="root"
+        initialDepth={9}
+        workingSetManager={limitOf(6)}
+      />,
+    );
+    expect(renderedIds()).toEqual(["root", "a", "x", "x1", "b", "x"]);
+  });
+
+  it("a parent with more children than the limit renders only the rows that fit", () => {
+    const ugm = flat(["root", ...wide]);
+    for (const c of wide) ugm.addEdge("root", c, { type: "c", properties: {} });
+    render(<TreeView ugm={ugm} rootId="root" workingSetManager={limitOf(4)} />);
+    expect(renderedIds()).toEqual(["root", "n0", "n1", "n2"]);
+    // The cut level still reports its true size to assistive tech.
+    expect(item("n2")).toHaveAttribute("aria-setsize", "20");
+    expect(item("n2")).toHaveAttribute("aria-posinset", "3");
+  });
+
+  it("a forest with more roots than the limit renders only the rows that fit", () => {
+    render(
+      <TreeView
+        ugm={flat(wide)}
+        rootIds={wide}
+        workingSetManager={limitOf(4)}
+      />,
+    );
+    expect(renderedIds()).toEqual(["n0", "n1", "n2", "n3"]);
+    expect(item("n3")).toHaveAttribute("aria-setsize", "20");
   });
 });
 
