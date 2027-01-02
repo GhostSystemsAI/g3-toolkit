@@ -8,8 +8,8 @@
  * E4.T1: 500-node tree; only first 2 levels render. Expand loads children.
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { UGM } from "@g3-toolkit/core";
 import { WorkingSetManager } from "@g3-toolkit/core";
 import { useSelectionStore } from "../state/selection-store";
@@ -25,6 +25,33 @@ import { TimelineView } from "../views/timeline";
 // vis-timeline and echarts need DOM APIs not available in jsdom;
 // their component tests focus on data extraction and empty states.
 // Full rendering tests deferred to Playwright.
+
+// jsdom has no layout, so the real Timeline never fires its own fit. The
+// stub records each instance and lets a test emit the library's events.
+const timelineStub = vi.hoisted(() => {
+  type Handler = (properties: unknown) => void;
+  class Timeline {
+    static instances: Timeline[] = [];
+    handlers = new Map<string, Handler[]>();
+    destroyed = false;
+    constructor() {
+      Timeline.instances.push(this);
+    }
+    on(event: string, handler: Handler) {
+      this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
+    }
+    emit(event: string, properties: unknown) {
+      const handlers = this.handlers.get(event) ?? [];
+      if (handlers.length === 0) throw new Error(`no handler for ${event}`);
+      handlers.forEach((handler) => handler(properties));
+    }
+    destroy() {
+      this.destroyed = true;
+    }
+  }
+  return { Timeline };
+});
+vi.mock("vis-timeline/standalone", () => timelineStub);
 
 beforeEach(() => {
   useSelectionStore.setState({
@@ -46,6 +73,58 @@ describe("TimelineView (M5.E1.T1)", () => {
 
     render(<TimelineView ugm={ugm} />);
     expect(screen.getByTestId("timeline-empty")).toBeInTheDocument();
+  });
+
+  describe("rangechanged and the shared selection", () => {
+    beforeEach(() => {
+      timelineStub.Timeline.instances = [];
+    });
+
+    function datedUGM(dates: Record<string, string>): UGM {
+      const ugm = new UGM();
+      for (const [id, date] of Object.entries(dates)) {
+        ugm.addNode(id, { types: ["Event"], properties: { name: id, date } });
+      }
+      return ugm;
+    }
+
+    const DATES = { jan: "2024-01-01", feb: "2024-02-01", mar: "2024-03-01" };
+
+    function emitRange(start: string, end: string, byUser: boolean) {
+      const timeline = timelineStub.Timeline.instances.at(-1)!;
+      act(() =>
+        timeline.emit("rangechanged", {
+          start: new Date(start),
+          end: new Date(end),
+          byUser,
+        }),
+      );
+    }
+
+    const selected = () =>
+      [...useSelectionStore.getState().selectedNodeIds].sort();
+
+    it("leaves the selection alone when the library moves the window, on mount and on rebuild", () => {
+      useSelectionStore.getState().selectNodes(["jan"]);
+      const { rerender } = render(<TimelineView ugm={datedUGM(DATES)} />);
+      emitRange("2023-12-01", "2024-06-01", false);
+      expect(selected()).toEqual(["jan"]);
+
+      rerender(
+        <TimelineView ugm={datedUGM({ ...DATES, apr: "2024-04-01" })} />,
+      );
+      expect(timelineStub.Timeline.instances).toHaveLength(2);
+      expect(timelineStub.Timeline.instances[0]!.destroyed).toBe(true);
+      emitRange("2023-12-01", "2024-06-01", false);
+      expect(selected()).toEqual(["jan"]);
+    });
+
+    it("selects the items in the window when the user moves it", () => {
+      useSelectionStore.getState().selectNodes(["jan"]);
+      render(<TimelineView ugm={datedUGM(DATES)} />);
+      emitRange("2024-01-15", "2024-03-15", true);
+      expect(selected()).toEqual(["feb", "mar"]);
+    });
   });
 });
 
