@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 2027-01-02 (Turtle export parses for every id, fix 6b1095e0)
+
+- core: `exportSubgraphTurtle` wrote a file no Turtle parser accepts
+  when a node id, type, property key or edge type held one of
+  `! ~ * ' ( )` or ended in a dot, such as `Ann (CEO)` or `Acme Inc.`.
+  Those characters are now percent-escaped in the prefixed name, so
+  `Ann (CEO)` becomes `g3t:node-Ann%20%28CEO%29`. Names without them are
+  written as before.
+
 ### 2027-01-02 (change-set undo removes added properties, fix 6b1095e0)
 
 - core: applying `invertChangeSet`'s result left behind any property the
