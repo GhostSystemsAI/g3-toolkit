@@ -2,7 +2,8 @@
  * TimelineView: temporal visualization using vis-timeline (M5.E1.T1, T2).
  *
  * Renders nodes that have temporal_start/temporal_end properties as
- * timeline items. Brush selection writes to the selection store.
+ * timeline items. Brush selection (a user pan or zoom) writes to the
+ * selection store; range changes the library makes itself do not.
  *
  * @see specs/01-functional-views.md R1.2
  */
@@ -95,9 +96,12 @@ export function TimelineView({ ugm, className }: TimelineViewProps) {
     return result;
   }, [ugm]);
 
-  // Handle range selection (brush)
+  // Handle range selection (brush). vis-timeline also emits rangechanged
+  // for its own fit on every (re)build and for setWindow/fit calls, with
+  // byUser false; those are not a brush and must leave the selection alone.
   const handleRangeChanged = useCallback(
-    (properties: { start: Date; end: Date }) => {
+    (properties: { start: Date; end: Date; byUser: boolean }) => {
+      if (!properties.byUser) return;
       const start = properties.start.getTime();
       const end = properties.end.getTime();
       const matching = items
