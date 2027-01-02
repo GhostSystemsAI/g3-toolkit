@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { Parser } from "n3";
 import { UGM } from "../ugm";
 import {
   exportSubgraphTurtle,
@@ -57,6 +58,40 @@ describe("subgraph export (R2.11 slice 1)", () => {
     expect(header).toBe("id,types,name,pressure,provenance_iri");
     expect(csv).toContain('"Valve ""B"""');
     expect(csv).toContain("id,source,target,type,flow");
+  });
+});
+
+describe("Turtle export parses for every name", () => {
+  const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+
+  it.each([
+    "Ann (CEO)",
+    "Acme Inc.",
+    "wow!",
+    "~home",
+    "a*b",
+    "it's",
+    "a.b",
+    "..",
+    "!~*'().",
+  ])("%j as node id, type, property key and edge type", (name) => {
+    const ugm = new UGM();
+    ugm.addNode(name, { types: [name], properties: { [name]: 1 } });
+    ugm.addNode("t", { types: [], properties: {} });
+    ugm.addEdge(name, "t", { type: name, properties: {} });
+
+    const triples = new Parser()
+      .parse(exportSubgraphTurtle(ugm))
+      .map((q) =>
+        [q.subject, q.predicate, q.object].map((term) =>
+          decodeURIComponent(term.value),
+        ),
+      );
+    expect(triples).toEqual([
+      [`urn:g3t:node-${name}`, RDF_TYPE, `urn:g3t:type-${name}`],
+      [`urn:g3t:node-${name}`, `urn:g3t:prop-${name}`, "1"],
+      [`urn:g3t:node-${name}`, `urn:g3t:rel-${name}`, "urn:g3t:node-t"],
+    ]);
   });
 });
 

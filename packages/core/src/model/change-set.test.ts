@@ -13,6 +13,7 @@ import {
   parseChangeSet,
   serializeChangeSet,
 } from "./change-set";
+import type { StructuralChangeSet } from "./change-set";
 
 const BASE: StructuralGraphInput = {
   nodes: [
@@ -86,6 +87,35 @@ describe("applyChangeSet", () => {
     // The old incident edges cascade (the re-added "a" is a NEW node).
     expect(r.diff.cascadeRemovedEdges.sort()).toEqual(["ab", "abox"]);
   });
+
+  it("undefined in a patch removes the property from a node and an edge", () => {
+    const r = applyChangeSet(BASE, {
+      updateNodes: { a: { width: undefined } },
+      updateEdges: { abox: { kind: undefined } },
+    });
+    expect(r.diagnostics).toEqual([]);
+    expect(r.input.nodes.find((n) => n.id === "a")).toStrictEqual({
+      id: "a",
+      header: { name: "A" },
+      height: 40,
+    });
+    expect(r.input.edges.find((e) => e.id === "abox")).toStrictEqual({
+      id: "abox",
+      source: "a",
+      target: "box",
+    });
+  });
+
+  it("undefined for an edge source or target keeps the endpoint", () => {
+    const r = applyChangeSet(BASE, {
+      updateEdges: { ab: { source: undefined, target: undefined } },
+    });
+    expect(r.input.edges.find((e) => e.id === "ab")).toStrictEqual({
+      id: "ab",
+      source: "a",
+      target: "b",
+    });
+  });
 });
 
 describe("invertChangeSet", () => {
@@ -104,6 +134,44 @@ describe("invertChangeSet", () => {
       [...xs].sort((p, q) => (p.id < q.id ? -1 : 1));
     expect(sortById(restored.input.nodes)).toEqual(sortById(BASE.nodes));
     expect(sortById(restored.input.edges)).toEqual(sortById(BASE.edges));
+  });
+
+  describe("properties the update added", () => {
+    const before: StructuralGraphInput = {
+      nodes: [{ id: "a" }, { id: "b", width: 5 }],
+      edges: [{ id: "ab", source: "a", target: "b" }],
+    };
+    const update: StructuralChangeSet = {
+      updateNodes: { a: { width: 90 }, b: { width: 6, height: 7 } },
+      updateEdges: { ab: { label: "feeds" } },
+    };
+
+    // toStrictEqual throughout: toEqual would accept a leftover key
+    // whose value is undefined.
+    it("are absent again after the inverse is applied", () => {
+      const after = applyChangeSet(before, update).input;
+      expect(after).toStrictEqual({
+        nodes: [
+          { id: "a", width: 90 },
+          { id: "b", width: 6, height: 7 },
+        ],
+        edges: [{ id: "ab", source: "a", target: "b", label: "feeds" }],
+      });
+      const restored = applyChangeSet(after, invertChangeSet(before, update));
+      expect(restored.diagnostics).toEqual([]);
+      expect(restored.input).toStrictEqual(before);
+    });
+
+    it("are absent again when the inverse went through serialize/parse", () => {
+      const after = applyChangeSet(before, update).input;
+      const parsed = parseChangeSet(
+        serializeChangeSet(invertChangeSet(before, update)),
+      );
+      if ("error" in parsed) throw new Error(parsed.error);
+      const restored = applyChangeSet(after, parsed.changeSet);
+      expect(restored.diagnostics).toEqual([]);
+      expect(restored.input).toStrictEqual(before);
+    });
   });
 });
 
