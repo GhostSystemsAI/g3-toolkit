@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2027-01-02 (TimelineView keeps the selection on mount, fix 6b1095e0)
+
+- react: `TimelineView` treated every vis-timeline range change as a
+  brush, so the library's own fit on mount, and on each rebuild for a
+  new graph, replaced the shared selection with every item in range.
+  Only a user pan or zoom now selects the items in the window; clicking
+  items is unchanged.
+
 ### 2027-01-02 (canvas keeps ids and endpoints, fix 6b1095e0)
 
 - react: `ugmToCytoscapeElements` let a property named `id`, `source` or
