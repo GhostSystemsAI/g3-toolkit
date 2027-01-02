@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 2027-01-02 (canvas keeps ids and endpoints, fix 6b1095e0)
+
+- react: `ugmToCytoscapeElements` let a property named `id`, `source` or
+  `target` replace the drawn element's own key, so an edge with a
+  `source` property was dropped or redrawn between other nodes, and a
+  node with an `id` property lost its edges. The graph's id and
+  endpoints now always win; the property is still readable on the UGM.
+  `label`, `_type`, `_color`, `_shape`, `_size` and `parent` properties
+  still override the converter's values, and a node may still carry
+  `source` and `target` properties.
+
 ### 2027-01-01 (validateShacl counts values, fix b754d361)
 
 - core: `validateShacl` never read `maxCount` and checked any `minCount`

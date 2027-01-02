@@ -100,7 +100,6 @@ export function ugmToCytoscapeElements(
     elements.push({
       group: "nodes",
       data: {
-        id,
         label: defaultNodeLabel(id, attrs),
         ...(parentOf.has(id) ? { parent: parentOf.get(id) } : {}),
         ...(parentIds.has(id)
@@ -124,6 +123,10 @@ export function ugmToCytoscapeElements(
             ? attrs.properties.size
             : 30,
         ...attrs.properties,
+        // After the spread: a domain property named `id` must not
+        // replace the element's identity. `parent` is deliberately not
+        // protected: ComboManager assigns compound parents through it.
+        id,
       },
     });
   });
@@ -167,9 +170,6 @@ export function ugmToCytoscapeElements(
     elements.push({
       group: "edges",
       data: {
-        id: edgeId,
-        source,
-        target,
         label: defaultEdgeLabel(attrs),
         type: attrs.type,
         _confidence: attrs.meta.confidence ?? 1,
@@ -177,6 +177,12 @@ export function ugmToCytoscapeElements(
         _asserted: (attrs.meta.asserted ?? true) ? 1 : 0,
         _curveStyle: curveStyle,
         ...attrs.properties,
+        // After the spread: a domain property named `id`, `source` or
+        // `target` (provenance data often has one) must not replace
+        // the edge's identity or endpoints.
+        id: edgeId,
+        source,
+        target,
       },
     });
   });
