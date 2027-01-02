@@ -245,6 +245,32 @@ describe("createPropertyCorrelation", () => {
     expect(data.points).toHaveLength(0); // neither has both
   });
 
+  it.each([
+    ["null", null],
+    ["an empty string", ""],
+    ["a blank string", "  "],
+    ["an empty list", []],
+  ])("skips %s but plots real 0 and numeric strings", (_label, missing) => {
+    const ugm = new UGM();
+    // On y = 2x + 1, including a real 0 on each axis.
+    ugm.addNode("zeroX", { types: ["X"], properties: { x: 0, y: 1 } });
+    ugm.addNode("zeroY", { types: ["X"], properties: { x: -0.5, y: 0 } });
+    ugm.addNode("text", { types: ["X"], properties: { x: "2", y: "5" } });
+    // Read as 0, either of these would sit far off that line.
+    ugm.addNode("noX", { types: ["X"], properties: { x: missing, y: 10 } });
+    ugm.addNode("noY", { types: ["X"], properties: { x: 10, y: missing } });
+
+    const data = createPropertyCorrelation("x", "y").query(ugm);
+
+    expect(data.points.map((p) => [p.nodeId, p.x, p.y])).toEqual([
+      ["zeroX", 0, 1],
+      ["zeroY", -0.5, 0],
+      ["text", 2, 5],
+    ]);
+    expect(data.trend?.slope).toBeCloseTo(2);
+    expect(data.trend?.intercept).toBeCloseTo(1);
+  });
+
   it("no trend when fewer than 2 points", () => {
     const ugm = new UGM();
     ugm.addNode("a", { types: ["X"], properties: { x: 1, y: 2 } });
