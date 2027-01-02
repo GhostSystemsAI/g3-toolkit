@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 2027-01-02 (CSV rows join on numeric ids, fix 6b1095e0)
+
+- core: rows from `parseCSV` whose ids look numeric matched no node,
+  because the ids became numbers and `virtualizeRelationalData` skipped
+  them. The join now accepts numeric keys. `parseCSV` also keeps the text
+  of cells that conversion would damage, such as `007`, `1E5` and
+  integers beyond double precision, so those now arrive as strings;
+  values such as `42`, `12.50` and `1e-07` are still numbers. An id
+  with a fraction, such as `1.10`, is still read as the number 1.1.
+- core: `parseCSV` dropped doubled quotes inside a quoted field;
+  `"say ""hi"""` now reads as `say "hi"`.
+
 ### 2027-01-02 (Turtle export parses for every id, fix 6b1095e0)
 
 - core: `exportSubgraphTurtle` wrote a file no Turtle parser accepts
