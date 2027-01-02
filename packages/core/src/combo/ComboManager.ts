@@ -150,7 +150,7 @@ export class ComboManager {
     });
 
     // Add edges (skip edges to/from hidden nodes; redirect to combo node)
-    ugm.forEachEdge((_eid, attrs, source, target) => {
+    ugm.forEachEdge((edgeId, attrs, source, target) => {
       const srcHidden = hiddenNodes.has(source);
       const tgtHidden = hiddenNodes.has(target);
       const srcCombo = srcHidden ? this.findComboForNode(source) : undefined;
@@ -167,7 +167,14 @@ export class ComboManager {
         return;
       }
 
-      result.addEdge(effectiveSource, effectiveTarget, attrs);
+      // EdgeInput is flat: stored attributes need their id and meta spread
+      // back in, or the copy gets a new id and no metadata.
+      result.addEdge(effectiveSource, effectiveTarget, {
+        ...attrs.meta,
+        key: edgeId,
+        type: attrs.type,
+        properties: attrs.properties,
+      });
     });
 
     return result;
